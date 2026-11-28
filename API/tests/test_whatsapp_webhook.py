@@ -38,7 +38,7 @@ def test_missing_webhook_is_registered_once_and_other_hooks_preserved():
         if request.method == "GET":
             assert request.url.path == "/webhook"
             return httpx.Response(200, json={"success": True, "webhooks": hooks})
-        assert request.method == "POST" and request.url.path == "/api/webhook"
+        assert request.method == "POST" and request.url.path == "/webhook"
         body = json.loads(request.content)
         posts.append(body)
         hooks.append(body)
@@ -52,7 +52,7 @@ def test_missing_webhook_is_registered_once_and_other_hooks_preserved():
         assert results == [True, True, True]
 
     asyncio.run(run())
-    assert posts == [{"url": "https://cv.example.test/webhooks/webhook?key=cv-secret"}]
+    assert posts == [{"url": "https://cv.example.test/webhooks/webhook?key=cv-secret", "forwardinternal": False}]
     assert len(hooks) == 2
 
 
@@ -126,8 +126,8 @@ def test_tenants_use_their_own_token_domain_and_secret():
 
     asyncio.run(run())
     assert stored == {
-        "cv-token": {"url": "https://cv.example.test/webhooks/webhook?key=cv-secret"},
-        "bc-token": {"url": "https://bc.example.test/webhooks/webhook?key=bc-secret"},
+        "cv-token": {"url": "https://cv.example.test/webhooks/webhook?key=cv-secret", "forwardinternal": False},
+        "bc-token": {"url": "https://bc.example.test/webhooks/webhook?key=bc-secret", "forwardinternal": False},
     }
 
 

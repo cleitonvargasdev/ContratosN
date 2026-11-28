@@ -33,7 +33,9 @@ async def ensure_whatsapp_webhook(client_factory, session_key: str) -> bool | No
                 if callback in await _get_webhooks(client, base, headers):
                     return True
                 response = await client.post(
-                    base + "/api/webhook", headers=headers, json={"url": callback}
+                    base + "/webhook",
+                    headers=headers,
+                    json={"url": callback, "forwardinternal": False},
                 )
                 response.raise_for_status()
                 # Do not trust a successful HTTP status alone: confirm persistence.
