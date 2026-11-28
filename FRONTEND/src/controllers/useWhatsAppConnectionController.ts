@@ -1,13 +1,12 @@
 import { reactive, readonly } from 'vue'
 
 import type { WhatsAppConnectionStatus } from '@/models/whatsapp'
-import { connectWhatsApp, disconnectWhatsApp, getWhatsAppStatus } from '@/services/whatsappService'
+import { connectWhatsApp, getWhatsAppStatus } from '@/services/whatsappService'
 
 export function useWhatsAppConnectionController() {
   const state = reactive({
     loading: false,
     connecting: false,
-    disconnecting: false,
     error: '',
     qrCodeDataUrl: '',
     qrMessage: '',
@@ -65,23 +64,6 @@ export function useWhatsAppConnectionController() {
     }
   }
 
-  async function disconnect(): Promise<string> {
-    if (state.disconnecting) return ''
-    state.disconnecting = true
-    state.error = ''
-    try {
-      const response = await disconnectWhatsApp()
-      resetQrState()
-      await loadStatus()
-      return response.message
-    } catch (error) {
-      state.error = error instanceof Error ? error.message : 'Falha ao desconectar o WhatsApp'
-      throw error
-    } finally {
-      state.disconnecting = false
-    }
-  }
-
   function scheduleStatusPoll(): void {
     clearTimer()
     if (!state.qrCodeDataUrl) {
@@ -132,7 +114,6 @@ export function useWhatsAppConnectionController() {
     state: readonly(state),
     loadStatus,
     startConnectionFlow,
-    disconnect,
     closeQrPopup,
     dispose,
   }

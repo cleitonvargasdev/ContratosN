@@ -24,6 +24,3 @@ class WhatsAppQrCodeRead(BaseModel):
     message: str | None = None
 
 
-class WhatsAppDisconnectRead(BaseModel):
-    disconnected: bool
-    message: str

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_active_user, get_db_session, get_pagination_params
 from app.schemas.pagination import PaginationParams
-from app.schemas.whatsapp import WhatsAppConnectionStatusRead, WhatsAppDisconnectRead, WhatsAppQrCodeRead
+from app.schemas.whatsapp import WhatsAppConnectionStatusRead, WhatsAppQrCodeRead
 from app.schemas.whatsapp_dispatch import (
 	WhatsAppDispatchBatchListParams,
 	WhatsAppDispatchBatchListResponse,
@@ -34,11 +34,6 @@ async def get_whatsapp_status(service: WhatsAppService = Depends(get_whatsapp_se
 @router.post("/conectar", response_model=WhatsAppQrCodeRead, summary="Gerar QR Code para conectar WhatsApp")
 async def connect_whatsapp(service: WhatsAppService = Depends(get_whatsapp_service)) -> WhatsAppQrCodeRead:
 	return WhatsAppQrCodeRead.model_validate(await service.create_session_qr_code())
-
-
-@router.post("/desconectar", response_model=WhatsAppDisconnectRead, summary="Desconectar sessao WhatsApp")
-async def disconnect_whatsapp(service: WhatsAppService = Depends(get_whatsapp_service)) -> WhatsAppDisconnectRead:
-	return WhatsAppDisconnectRead.model_validate(await service.disconnect_session())
 
 
 @router.get("/envios", response_model=WhatsAppDispatchBatchListResponse, summary="Listar lotes de envios WhatsApp")

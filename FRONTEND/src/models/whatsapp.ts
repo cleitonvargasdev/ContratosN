@@ -17,11 +17,6 @@ export interface WhatsAppQrCodeResponse {
   message: string | null
 }
 
-export interface WhatsAppDisconnectResponse {
-  disconnected: boolean
-  message: string
-}
-
 export interface WhatsAppDispatchBatch {
   id: number
   parametros_id: number | null

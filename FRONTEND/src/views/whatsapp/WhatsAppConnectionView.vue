@@ -45,9 +45,6 @@
         <button class="ghost-button" :disabled="controller.state.loading || controller.state.connecting" type="button" @click="handleRefresh">
           Atualizar status
         </button>
-        <button v-if="status?.connected" class="ghost-button" :disabled="controller.state.loading || controller.state.disconnecting" type="button" @click="handleDisconnect">
-          {{ controller.state.disconnecting ? 'Desconectando...' : 'Desconectar WhatsApp' }}
-        </button>
       </div>
     </article>
 
@@ -73,7 +70,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 
 import { useWhatsAppConnectionController } from '@/controllers/useWhatsAppConnectionController'
-import { confirmActionAlert, errorAlert, infoAlert, successAlert } from '@/services/alertService'
+import { errorAlert, infoAlert } from '@/services/alertService'
 
 const controller = useWhatsAppConnectionController()
 
@@ -119,21 +116,6 @@ async function handleConnect() {
     if (controller.state.error) {
       await errorAlert(controller.state.error)
     }
-  }
-}
-
-async function handleDisconnect() {
-  const confirmed = await confirmActionAlert(
-    'Desconectar WhatsApp?',
-    'A sessao ativa sera interrompida. O token sera preservado e voce podera conectar novamente com um novo QR Code.',
-    'Desconectar',
-  )
-  if (!confirmed) return
-  try {
-    const message = await controller.disconnect()
-    await successAlert(message, 'update')
-  } catch {
-    if (controller.state.error) await errorAlert(controller.state.error)
   }
 }
 

@@ -135,7 +135,7 @@ class ParameterService:
             {
                 "nome_api": "quepasa",
                 "funcionalidade": "verificar",
-                "url": f"{settings.quepasa_apiwpp_url.rstrip('/')}/info",
+                "url": f"{settings.quepasa_apiwpp_url.rstrip('/')}/current/info",
                 "key1": "Accept",
                 "value1": "application/json",
                 "key2": "X-QUEPASA-TOKEN",
@@ -225,14 +225,14 @@ class ParameterService:
     async def update_parameters(self, payload: ParameterUpdate) -> Parametro:
         parameter = await self.get_parameters()
         values = await self._normalize_payload(payload.model_dump(exclude_unset=True))
-        await self._disconnect_if_connected_phone_changes(parameter, values)
+        await self._prevent_connected_phone_change(parameter, values)
         for field, value in values.items():
             setattr(parameter, field, value)
         await self.repository.commit()
         await self.repository.refresh(parameter)
         return parameter
 
-    async def _disconnect_if_connected_phone_changes(self, parameter: Parametro, values: dict) -> None:
+    async def _prevent_connected_phone_change(self, parameter: Parametro, values: dict) -> None:
         phone_fields = {
             "telefone1", "telefone2", "flag_whatsapp_telefone1", "flag_whatsapp_telefone2",
             "pais_whatsapp", "regra_nono_dig_whats",
@@ -264,7 +264,10 @@ class ParameterService:
             for phone in expected_phones
         )
         if not still_matches:
-            await service.disconnect_session()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Desconecte o WhatsApp atual no QuePasa antes de trocar o Telefone 1 ou Telefone 2.",
+            )
 
     async def run_scheduled_actions(self) -> ParameterAutomationRunResponse:
         return await self._execute_actions(manual=True)
