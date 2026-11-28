@@ -247,9 +247,9 @@ class ParameterService:
         from app.services.whatsapp_service import WhatsAppService
 
         service = WhatsAppService(self.session)
-        status = await service.get_connection_status()
-        connected_phone = status.get("connected_phone")
-        if not status.get("connected") or not connected_phone:
+        connection_status = await service.get_connection_status()
+        connected_phone = connection_status.get("connected_phone")
+        if not connection_status.get("connected") or not connected_phone:
             return
 
         candidate = SimpleNamespace(**{
