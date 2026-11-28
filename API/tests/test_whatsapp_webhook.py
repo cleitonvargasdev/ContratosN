@@ -67,6 +67,20 @@ def test_existing_callback_does_not_write():
         assert asyncio.run(ensure_whatsapp_webhook(factory(handler), "cv-token")) is True
 
 
+def test_provider_without_webhook_listing_uses_successful_post_confirmation():
+    posts = []
+
+    def handler(request):
+        if request.method == "GET":
+            return httpx.Response(200, json={"success": True, "status": "getting without filter"})
+        posts.append(json.loads(request.content))
+        return httpx.Response(200, json={"success": True})
+
+    with tenant_scope(CV):
+        assert asyncio.run(ensure_whatsapp_webhook(factory(handler), "cv-token")) is True
+    assert posts == [{"url": "https://cv.example.test/webhooks/webhook?key=cv-secret", "forwardinternal": False}]
+
+
 @pytest.mark.parametrize("code,payload", [
     (401, {"error": "secret-must-not-leak"}),
     (500, {}),

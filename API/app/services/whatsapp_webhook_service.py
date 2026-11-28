@@ -30,7 +30,8 @@ async def ensure_whatsapp_webhook(client_factory, session_key: str) -> bool | No
         lock = _locks.setdefault(tenant.id, asyncio.Lock())
         async with lock:
             async with client_factory() as client:
-                if callback in await _get_webhooks(client, base, headers):
+                existing_webhooks = await _get_webhooks(client, base, headers)
+                if existing_webhooks is not None and callback in existing_webhooks:
                     return True
                 response = await client.post(
                     base + "/webhook",
@@ -38,8 +39,11 @@ async def ensure_whatsapp_webhook(client_factory, session_key: str) -> bool | No
                     json={"url": callback, "forwardinternal": False},
                 )
                 response.raise_for_status()
-                # Do not trust a successful HTTP status alone: confirm persistence.
-                if callback not in await _get_webhooks(client, base, headers):
+                # Newer QuePasa builds acknowledge an unfiltered GET without
+                # returning the registered URLs. In that case the successful
+                # POST is the only persistence confirmation available.
+                registered_webhooks = await _get_webhooks(client, base, headers)
+                if registered_webhooks is not None and callback not in registered_webhooks:
                     raise ValueError("Webhook was not persisted")
         return True
     except Exception as exc:
@@ -48,13 +52,15 @@ async def ensure_whatsapp_webhook(client_factory, session_key: str) -> bool | No
         return False
 
 
-async def _get_webhooks(client: httpx.AsyncClient, base: str, headers: dict) -> list[str]:
+async def _get_webhooks(client: httpx.AsyncClient, base: str, headers: dict) -> list[str] | None:
     response = await client.get(base + "/webhook", headers=headers)
     response.raise_for_status()
     payload = response.json()
     if not isinstance(payload, dict) or payload.get("success") is not True:
         raise ValueError("Webhook query failed")
     hooks = payload.get("webhooks")
+    if hooks is None:
+        return None
     if not isinstance(hooks, list) or any(
         not isinstance(hook, dict) or not isinstance(hook.get("url"), str)
         for hook in hooks
