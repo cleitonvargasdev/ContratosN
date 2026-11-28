@@ -109,7 +109,7 @@ class WhatsAppService:
 		base_url = request_config["url"].rsplit("/info", 1)[0]
 		async with self._create_http_client() as client:
 			response = await client.get(
-				base_url + "/command",
+				base_url + "/current/command",
 				params={"action": "stop"},
 				headers={"Accept": "application/json", "X-QUEPASA-TOKEN": config["session_key"]},
 			)
