@@ -102,6 +102,20 @@ class WhatsAppService:
 			"message": "Escaneie o QR Code com o WhatsApp do Telefone 1 ou Telefone 2.",
 		}
 
+	async def disconnect_session(self) -> dict[str, Any]:
+		"""Stops the live QuePasa session while preserving its credentials for reconnect."""
+		config = await self._get_whatsapp_config(required_token=True)
+		request_config = await self._build_api_request_config("verificar", config)
+		base_url = request_config["url"].rsplit("/info", 1)[0]
+		async with self._create_http_client() as client:
+			response = await client.get(
+				base_url + "/command",
+				params={"action": "stop"},
+				headers={"Accept": "application/json", "X-QUEPASA-TOKEN": config["session_key"]},
+			)
+		self._validate_provider_response(response)
+		return {"disconnected": True, "message": "WhatsApp desconectado. Gere um novo QR Code para reconectar."}
+
 	async def send_text_message(self, phone_number: str, text: str) -> dict[str, Any]:
 		config = await self._get_whatsapp_config(required_user=True, required_token=True)
 		await self._ensure_active_connection(config)
@@ -214,8 +228,7 @@ class WhatsAppService:
 			)
 
 		quepasa_user = self._clean_text(parameter.usuario_api_whatsapp)
-		if tenant is None:
-			quepasa_user = quepasa_user or (settings.quepasa_user.strip() if settings.quepasa_user else None)
+		quepasa_user = quepasa_user or (settings.quepasa_user.strip() if settings.quepasa_user else None)
 		if required_user and not quepasa_user:
 			raise HTTPException(
 				status_code=status.HTTP_400_BAD_REQUEST,

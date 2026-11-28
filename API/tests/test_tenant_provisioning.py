@@ -34,6 +34,16 @@ def test_snapshot_encryption_and_explicit_whatsapp_override():
     assert template()["parameters"]["token_api_whatsapp"] == "private-token"
 
 
+def test_new_tenant_gets_an_isolated_whatsapp_token_by_default():
+    first = decode_payload(new_job("first", template(), BootstrapInput()).payload)
+    second = decode_payload(new_job("second", template(), BootstrapInput()).payload)
+
+    first_token = decrypt_secret(first["parameters"]["token_api_whatsapp"])
+    second_token = decrypt_secret(second["parameters"]["token_api_whatsapp"])
+    assert first_token and second_token and first_token != second_token
+    assert first_token != "private-token" and second_token != "private-token"
+
+
 def test_queue_requires_admin_and_worker_and_reserves_domain(panel, monkeypatch):
     client, factory = panel
     payload = {"code": "xyz", "domains": ["xyz.example.test"], "public_base_url": "https://xyz.example.test",

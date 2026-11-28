@@ -1,6 +1,8 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
+from types import SimpleNamespace
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -223,11 +225,46 @@ class ParameterService:
     async def update_parameters(self, payload: ParameterUpdate) -> Parametro:
         parameter = await self.get_parameters()
         values = await self._normalize_payload(payload.model_dump(exclude_unset=True))
+        await self._disconnect_if_connected_phone_changes(parameter, values)
         for field, value in values.items():
             setattr(parameter, field, value)
         await self.repository.commit()
         await self.repository.refresh(parameter)
         return parameter
+
+    async def _disconnect_if_connected_phone_changes(self, parameter: Parametro, values: dict) -> None:
+        phone_fields = {
+            "telefone1", "telefone2", "flag_whatsapp_telefone1", "flag_whatsapp_telefone2",
+            "pais_whatsapp", "regra_nono_dig_whats",
+        }
+        if not phone_fields.intersection(values):
+            return
+
+        tenant = current_tenant.get()
+        if tenant is not None and not tenant.whatsapp_enabled:
+            return
+
+        from app.services.whatsapp_service import WhatsAppService
+
+        service = WhatsAppService(self.session)
+        status = await service.get_connection_status()
+        connected_phone = status.get("connected_phone")
+        if not status.get("connected") or not connected_phone:
+            return
+
+        candidate = SimpleNamespace(**{
+            field: values.get(field, getattr(parameter, field))
+            for field in phone_fields
+        })
+        country_code = service._normalize_country_code(candidate.pais_whatsapp)
+        rules = service._parse_ninth_digit_rules(candidate.regra_nono_dig_whats)
+        expected_phones = service._build_expected_phones(candidate, country_code, rules)
+        still_matches = any(
+            service._phone_matches(phone, connected_phone, country_code, rules)
+            for phone in expected_phones
+        )
+        if not still_matches:
+            await service.disconnect_session()
 
     async def run_scheduled_actions(self) -> ParameterAutomationRunResponse:
         return await self._execute_actions(manual=True)

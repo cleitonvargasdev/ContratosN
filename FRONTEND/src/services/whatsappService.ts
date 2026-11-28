@@ -1,5 +1,6 @@
 import type {
   WhatsAppConnectionStatus,
+  WhatsAppDisconnectResponse,
   WhatsAppDispatchBatchFilters,
   WhatsAppDispatchBatchListResponse,
   WhatsAppDispatchItemListResponse,
@@ -13,6 +14,12 @@ export async function getWhatsAppStatus(): Promise<WhatsAppConnectionStatus> {
 
 export async function connectWhatsApp(): Promise<WhatsAppQrCodeResponse> {
   return apiFetch<WhatsAppQrCodeResponse>('/whatsapp/conectar', {
+    method: 'POST',
+  })
+}
+
+export async function disconnectWhatsApp(): Promise<WhatsAppDisconnectResponse> {
+  return apiFetch<WhatsAppDisconnectResponse>('/whatsapp/desconectar', {
     method: 'POST',
   })
 }

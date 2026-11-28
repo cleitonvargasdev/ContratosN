@@ -67,13 +67,19 @@ def test_existing_callback_does_not_write():
         assert asyncio.run(ensure_whatsapp_webhook(factory(handler), "cv-token")) is True
 
 
-def test_provider_without_webhook_listing_uses_successful_post_confirmation():
+def test_provider_omits_empty_webhook_list_then_confirms_registered_callback():
+    hooks = []
     posts = []
 
     def handler(request):
         if request.method == "GET":
-            return httpx.Response(200, json={"success": True, "status": "getting without filter"})
-        posts.append(json.loads(request.content))
+            payload = {"success": True, "status": "getting without filter"}
+            if hooks:
+                payload["webhooks"] = hooks
+            return httpx.Response(200, json=payload)
+        body = json.loads(request.content)
+        posts.append(body)
+        hooks.append({"url": body["url"], "success": "created"})
         return httpx.Response(200, json={"success": True})
 
     with tenant_scope(CV):

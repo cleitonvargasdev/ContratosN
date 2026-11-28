@@ -1,5 +1,6 @@
 """Durable provisioning queue. Only the Ubuntu worker may execute infrastructure steps."""
 import json
+import secrets
 import time
 import uuid
 from pathlib import Path
@@ -43,7 +44,9 @@ class BootstrapInput(BaseModel):
     razao_social: str = Field(default="Sua razão social", min_length=1, max_length=150)
     usuario_api_whatsapp: str = Field(default="", max_length=100)
     token_api_whatsapp: str | None = Field(default=None, max_length=120)
-    usar_token_modelo: bool = True
+    # A QuePasa token identifies one WhatsApp session. Reusing the template's
+    # token would make a newly provisioned company operate the model session.
+    usar_token_modelo: bool = False
     sufixo_whatsapp: str = Field(default="@s.whatsapp.net", min_length=1, max_length=30)
     pais_whatsapp: int = Field(default=55, ge=1, le=999)
     msg_renovacao: str = Field(default="", max_length=10000)
@@ -131,8 +134,14 @@ def new_job(tenant_id, snapshot, bootstrap):
     options = bootstrap.model_dump(exclude={"usar_token_modelo", "token_api_whatsapp"}, exclude_unset=True)
     defaults = BootstrapInput().model_dump(exclude={"usar_token_modelo", "token_api_whatsapp"})
     params = {**defaults, **snapshot["parameters"], **options}
-    params["token_api_whatsapp"] = (snapshot["parameters"].get("token_api_whatsapp", "")
+    selected_token = (snapshot["parameters"].get("token_api_whatsapp", "")
         if bootstrap.usar_token_modelo else (bootstrap.token_api_whatsapp or ""))
+    # Every new tenant receives an isolated QuePasa session token when the
+    # operator did not explicitly provide one. It is stored encrypted in that
+    # tenant database and never returned by the platform API.
+    params["token_api_whatsapp"] = selected_token or secrets.token_urlsafe(36)
+    if not str(params.get("usuario_api_whatsapp") or "").strip() and settings.quepasa_user.strip():
+        params["usuario_api_whatsapp"] = settings.quepasa_user.strip()
     params["token_api_whatsapp"] = encrypt_secret(params["token_api_whatsapp"])
     snapshot = {**snapshot, "parameters": params}
     return ProvisionJob(id=uuid.uuid4().hex, tenant_id=tenant_id, payload=encode_payload(snapshot), state="queued", step="queued")

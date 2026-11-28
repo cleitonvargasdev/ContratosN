@@ -22,3 +22,8 @@ class WhatsAppQrCodeRead(BaseModel):
     expires_in_seconds: int
     provider_status: str | None = None
     message: str | None = None
+
+
+class WhatsAppDisconnectRead(BaseModel):
+    disconnected: bool
+    message: str
