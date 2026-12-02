@@ -435,26 +435,7 @@
             </table>
           </div>
 
-          <footer class="pagination-compact score-log-pagination">
-            <div class="pagination-compact__meta">
-              <label class="pagination-compact__label" for="score-log-page-size">Itens por pagina:</label>
-              <select id="score-log-page-size" v-model="scoreLogPageSizeValue" class="pagination-compact__select" @change="changeScoreLogPageSize">
-                <option value="8">8</option>
-                <option value="10">10</option>
-                <option value="20">20</option>
-                <option value="50">50</option>
-              </select>
-            </div>
-
-            <div class="pagination-compact__status">{{ scoreLogRangeLabel }}</div>
-
-            <div class="pagination-compact__actions">
-              <button class="pagination-compact__button" type="button" :disabled="scoreLogModal.result.page <= 1 || scoreLogModal.loading" @click="changeScoreLogPage(1)">&#171;</button>
-              <button class="pagination-compact__button" type="button" :disabled="scoreLogModal.result.page <= 1 || scoreLogModal.loading" @click="changeScoreLogPage(scoreLogModal.result.page - 1)">&#8249;</button>
-              <button class="pagination-compact__button" type="button" :disabled="scoreLogModal.result.page >= scoreLogTotalPages || scoreLogModal.loading" @click="changeScoreLogPage(scoreLogModal.result.page + 1)">&#8250;</button>
-              <button class="pagination-compact__button" type="button" :disabled="scoreLogModal.result.page >= scoreLogTotalPages || scoreLogModal.loading" @click="changeScoreLogPage(scoreLogTotalPages)">&#187;</button>
-            </div>
-          </footer>
+          <PaginationControl class="score-log-pagination" :page="scoreLogModal.result.page" :page-size="scoreLogModal.result.page_size" :total="scoreLogModal.result.total" :page-size-options="[8, 10, 20, 50]" :disabled="scoreLogModal.loading" select-id="score-log-page-size" @change-page="changeScoreLogPage" @change-page-size="(pageSize) => { scoreLogPageSizeValue = String(pageSize); changeScoreLogPageSize() }" />
 
           <div class="form-actions">
             <button class="ghost-button" type="button" @click="closeScoreLogModal">Fechar</button>
@@ -471,6 +452,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import type { CobradorOption, Client, ClientInput, ClientScoreLog, ClientScoreLogListResponse, RegraJurosOption } from '@/models/client'
 import type { BairroOption, CidadeOption, UFOption } from '@/models/location'
 import type { SolicitationClientDraft } from '@/models/solicitation'
@@ -586,15 +568,6 @@ const scoreRingStyle = computed(() => ({
   background: `conic-gradient(#f97316 0 ${scorePercentage.value}%, rgba(36, 48, 59, 0.12) ${scorePercentage.value}% 100%)`,
 }))
 const scoreLogTotalPages = computed(() => Math.max(1, Math.ceil(scoreLogModal.result.total / scoreLogModal.result.page_size)))
-const scoreLogRangeLabel = computed(() => {
-  if (scoreLogModal.result.total === 0) {
-    return '0-0 de 0'
-  }
-
-  const start = (scoreLogModal.result.page - 1) * scoreLogModal.result.page_size + 1
-  const end = Math.min(scoreLogModal.result.page * scoreLogModal.result.page_size, scoreLogModal.result.total)
-  return `${start}-${end} de ${scoreLogModal.result.total}`
-})
 
 void initializeOptions()
 

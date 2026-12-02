@@ -15,13 +15,6 @@
       <button class="secondary-button" type="button" @click="applyFilters">Aplicar filtros</button>
     </div>
 
-    <div class="summary-row">
-      <article class="summary-chip">
-        <strong>{{ controller.state.batchResult.total }}</strong>
-        <span>Lotes</span>
-      </article>
-    </div>
-
     <p v-if="controller.state.error" class="feedback feedback--error">{{ controller.state.error }}</p>
 
     <div class="table-wrap">
@@ -68,24 +61,7 @@
       </table>
     </div>
 
-    <footer class="pagination-compact">
-      <div class="pagination-compact__meta">
-        <label class="pagination-compact__label" for="batch-page-size">Itens por pagina:</label>
-        <select id="batch-page-size" v-model="batchPageSizeValue" class="pagination-compact__select" @change="changeBatchPageSize">
-          <option value="8">8</option>
-          <option value="10">10</option>
-          <option value="20">20</option>
-          <option value="50">50</option>
-        </select>
-      </div>
-      <div class="pagination-compact__status">{{ batchRangeLabel }}</div>
-      <div class="pagination-compact__actions">
-        <button class="pagination-compact__button" type="button" :disabled="controller.state.batchResult.page <= 1" @click="changeBatchPage(1)">&#171;</button>
-        <button class="pagination-compact__button" type="button" :disabled="controller.state.batchResult.page <= 1" @click="changeBatchPage(controller.state.batchResult.page - 1)">&#8249;</button>
-        <button class="pagination-compact__button" type="button" :disabled="controller.state.batchResult.page >= batchTotalPages" @click="changeBatchPage(controller.state.batchResult.page + 1)">&#8250;</button>
-        <button class="pagination-compact__button" type="button" :disabled="controller.state.batchResult.page >= batchTotalPages" @click="changeBatchPage(batchTotalPages)">&#187;</button>
-      </div>
-    </footer>
+    <PaginationControl :page="controller.state.batchResult.page" :page-size="controller.state.batchResult.page_size" :total="controller.state.batchResult.total" :page-size-options="[8, 10, 20, 50]" select-id="batch-page-size" @change-page="changeBatchPage" @change-page-size="(pageSize) => { batchPageSizeValue = String(pageSize); changeBatchPageSize() }" />
 
     <section class="dispatch-detail-card">
       <header class="panel__header panel__header--stacked">
@@ -142,24 +118,7 @@
         </table>
       </div>
 
-      <footer class="pagination-compact">
-        <div class="pagination-compact__meta">
-          <label class="pagination-compact__label" for="item-page-size">Itens por pagina:</label>
-          <select id="item-page-size" v-model="itemPageSizeValue" class="pagination-compact__select" :disabled="!controller.state.selectedBatchId" @change="changeItemPageSize">
-            <option value="8">8</option>
-            <option value="10">10</option>
-            <option value="20">20</option>
-            <option value="50">50</option>
-          </select>
-        </div>
-        <div class="pagination-compact__status">{{ itemRangeLabel }}</div>
-        <div class="pagination-compact__actions">
-          <button class="pagination-compact__button" type="button" :disabled="!controller.state.selectedBatchId || controller.state.itemResult.page <= 1" @click="changeItemPage(1)">&#171;</button>
-          <button class="pagination-compact__button" type="button" :disabled="!controller.state.selectedBatchId || controller.state.itemResult.page <= 1" @click="changeItemPage(controller.state.itemResult.page - 1)">&#8249;</button>
-          <button class="pagination-compact__button" type="button" :disabled="!controller.state.selectedBatchId || controller.state.itemResult.page >= itemTotalPages" @click="changeItemPage(controller.state.itemResult.page + 1)">&#8250;</button>
-          <button class="pagination-compact__button" type="button" :disabled="!controller.state.selectedBatchId || controller.state.itemResult.page >= itemTotalPages" @click="changeItemPage(itemTotalPages)">&#187;</button>
-        </div>
-      </footer>
+      <PaginationControl :page="controller.state.itemResult.page" :page-size="controller.state.itemResult.page_size" :total="controller.state.itemResult.total" :page-size-options="[8, 10, 20, 50]" :disabled="!controller.state.selectedBatchId" select-id="item-page-size" @change-page="changeItemPage" @change-page-size="(pageSize) => { itemPageSizeValue = String(pageSize); changeItemPageSize() }" />
     </section>
 
     <Teleport to="body">
@@ -184,8 +143,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import type { WhatsAppDispatchItem } from '@/models/whatsapp'
 import { useWhatsAppDispatchController } from '@/controllers/useWhatsAppDispatchController'
 import { confirmDeleteAlert, errorAlert, successAlert } from '@/services/alertService'
@@ -197,16 +157,6 @@ const draft = reactive({
 })
 const batchPageSizeValue = ref(String(controller.state.batchResult.page_size))
 const itemPageSizeValue = ref(String(controller.state.itemResult.page_size))
-
-const batchTotalPages = computed(() => Math.max(1, Math.ceil(controller.state.batchResult.total / controller.state.batchResult.page_size)))
-const itemTotalPages = computed(() => Math.max(1, Math.ceil(controller.state.itemResult.total / controller.state.itemResult.page_size)))
-const batchRangeLabel = computed(() => buildRangeLabel(controller.state.batchResult.total, controller.state.batchResult.page, controller.state.batchResult.page_size))
-const itemRangeLabel = computed(() => {
-  if (!controller.state.selectedBatchId) {
-    return '0-0 de 0'
-  }
-  return buildRangeLabel(controller.state.itemResult.total, controller.state.itemResult.page, controller.state.itemResult.page_size)
-})
 
 watch(
   () => controller.state.batchResult.page_size,
@@ -325,15 +275,6 @@ function messagePreview(text: string | undefined): string {
     return '-'
   }
   return 'Olá!...'
-}
-
-function buildRangeLabel(total: number, page: number, pageSize: number): string {
-  if (total === 0) {
-    return '0-0 de 0'
-  }
-  const start = (page - 1) * pageSize + 1
-  const end = Math.min(page * pageSize, total)
-  return `${start}-${end} de ${total}`
 }
 
 function formatDateTime(value: string | null): string {

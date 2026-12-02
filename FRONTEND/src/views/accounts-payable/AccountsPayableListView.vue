@@ -80,31 +80,15 @@
       </table>
     </div>
 
-    <footer class="pagination-compact">
-      <div class="pagination-compact__meta">
-        <label class="pagination-compact__label" for="accounts-payable-page-size">Itens por pagina:</label>
-        <select id="accounts-payable-page-size" v-model="pageSizeValue" class="pagination-compact__select" @change="changePageSize">
-          <option value="8">8</option>
-          <option value="10">10</option>
-          <option value="20">20</option>
-          <option value="50">50</option>
-        </select>
-      </div>
-      <div class="pagination-compact__status">{{ rangeLabel }}</div>
-      <div class="pagination-compact__actions">
-        <button class="pagination-compact__button" type="button" :disabled="accountsPayable.state.result.page <= 1" @click="handlePage(1)">&#171;</button>
-        <button class="pagination-compact__button" type="button" :disabled="accountsPayable.state.result.page <= 1" @click="handlePage(accountsPayable.state.result.page - 1)">&#8249;</button>
-        <button class="pagination-compact__button" type="button" :disabled="accountsPayable.state.result.page >= totalPages" @click="handlePage(accountsPayable.state.result.page + 1)">&#8250;</button>
-        <button class="pagination-compact__button" type="button" :disabled="accountsPayable.state.result.page >= totalPages" @click="handlePage(totalPages)">&#187;</button>
-      </div>
-    </footer>
+    <PaginationControl :page="accountsPayable.state.result.page" :page-size="accountsPayable.state.result.page_size" :total="accountsPayable.state.result.total" :page-size-options="[8, 10, 20, 50]" select-id="accounts-payable-page-size" @change-page="handlePage" @change-page-size="(pageSize) => { pageSizeValue = String(pageSize); changePageSize() }" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import type { AccountsPayablePersonType } from '@/models/accountsPayable'
 import { useAccountsPayableController } from '@/controllers/useAccountsPayableController'
 import { confirmDeleteAlert, errorAlert, successAlert } from '@/services/alertService'
@@ -120,14 +104,6 @@ const draft = reactive({
 })
 const quitadoValue = ref(Boolean(accountsPayable.state.filters.quitado))
 const pageSizeValue = ref(String(accountsPayable.state.result.page_size))
-
-const totalPages = computed(() => Math.max(1, Math.ceil(accountsPayable.state.result.total / accountsPayable.state.result.page_size)))
-const rangeLabel = computed(() => {
-  if (accountsPayable.state.result.total === 0) return '0-0 de 0'
-  const start = (accountsPayable.state.result.page - 1) * accountsPayable.state.result.page_size + 1
-  const end = Math.min(accountsPayable.state.result.page * accountsPayable.state.result.page_size, accountsPayable.state.result.total)
-  return `${start}-${end} de ${accountsPayable.state.result.total}`
-})
 
 onMounted(() => {
   void accountsPayable.fetchAccountsPayable()

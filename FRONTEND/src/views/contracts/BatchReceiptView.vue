@@ -193,16 +193,7 @@
               </table>
             </div>
 
-            <footer v-if="contractSearchModal.result.total > 0" class="pagination-compact batch-receipt-search-modal__pagination">
-              <div class="pagination-compact__status">{{ contractSearchRangeLabel }}</div>
-
-              <div class="pagination-compact__actions">
-                <button class="pagination-compact__button" type="button" :disabled="contractSearchModal.result.page <= 1" @click="changeContractSearchPage(1)">&#171;</button>
-                <button class="pagination-compact__button" type="button" :disabled="contractSearchModal.result.page <= 1" @click="changeContractSearchPage(contractSearchModal.result.page - 1)">&#8249;</button>
-                <button class="pagination-compact__button" type="button" :disabled="contractSearchModal.result.page >= contractSearchTotalPages" @click="changeContractSearchPage(contractSearchModal.result.page + 1)">&#8250;</button>
-                <button class="pagination-compact__button" type="button" :disabled="contractSearchModal.result.page >= contractSearchTotalPages" @click="changeContractSearchPage(contractSearchTotalPages)">&#187;</button>
-              </div>
-            </footer>
+            <PaginationControl v-if="contractSearchModal.result.total > 0" class="batch-receipt-search-modal__pagination" :page="contractSearchModal.result.page" :page-size="contractSearchModal.result.page_size" :total="contractSearchModal.result.total" @change-page="changeContractSearchPage" />
 
             <div class="form-actions">
               <button class="ghost-button" type="button" @click="closeContractSearchModal">Fechar</button>
@@ -217,6 +208,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import { useAuthController } from '@/controllers/useAuthController'
 import type {
   BatchInstallmentReceivePreview,
@@ -270,18 +262,6 @@ const previewRows = computed(() =>
 )
 
 const canSearchContracts = computed(() => hasMinimumSearchTerm(contractSearchModal.term))
-
-const contractSearchTotalPages = computed(() => Math.max(1, Math.ceil(contractSearchModal.result.total / contractSearchModal.result.page_size)))
-
-const contractSearchRangeLabel = computed(() => {
-  if (contractSearchModal.result.total === 0) {
-    return '0-0 de 0'
-  }
-
-  const start = (contractSearchModal.result.page - 1) * contractSearchModal.result.page_size + 1
-  const end = Math.min(contractSearchModal.result.page * contractSearchModal.result.page_size, contractSearchModal.result.total)
-  return `${start}-${end} de ${contractSearchModal.result.total}`
-})
 
 const contractSearchEmptyMessage = computed(() => {
   if (!contractSearchModal.term.trim()) {

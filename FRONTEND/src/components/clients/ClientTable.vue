@@ -19,13 +19,6 @@
       <button class="secondary-button" type="button" @click="applyFilters">Aplicar filtros</button>
     </div>
 
-    <div class="summary-row">
-      <article class="summary-chip">
-        <strong>{{ props.result.total }}</strong>
-        <span>Total</span>
-      </article>
-    </div>
-
     <p v-if="props.error" class="feedback feedback--error">{{ props.error }}</p>
 
     <div class="table-wrap">
@@ -107,33 +100,15 @@
       </table>
     </div>
 
-    <footer class="pagination-compact">
-      <div class="pagination-compact__meta">
-        <label class="pagination-compact__label" for="page-size">Itens por pagina:</label>
-        <select id="page-size" v-model="pageSizeValue" class="pagination-compact__select" @change="changePageSize">
-          <option value="8">8</option>
-          <option value="10">10</option>
-          <option value="20">20</option>
-          <option value="50">50</option>
-        </select>
-      </div>
-
-      <div class="pagination-compact__status">{{ rangeLabel }}</div>
-
-      <div class="pagination-compact__actions">
-        <button class="pagination-compact__button" type="button" :disabled="props.result.page <= 1" @click="$emit('change-page', 1)">&#171;</button>
-        <button class="pagination-compact__button" type="button" :disabled="props.result.page <= 1" @click="$emit('change-page', props.result.page - 1)">&#8249;</button>
-        <button class="pagination-compact__button" type="button" :disabled="props.result.page >= totalPages" @click="$emit('change-page', props.result.page + 1)">&#8250;</button>
-        <button class="pagination-compact__button" type="button" :disabled="props.result.page >= totalPages" @click="$emit('change-page', totalPages)">&#187;</button>
-      </div>
-    </footer>
+    <PaginationControl :page="props.result.page" :page-size="props.result.page_size" :total="props.result.total" :page-size-options="[8, 10, 20, 50]" select-id="clients-page-size" @change-page="(page) => $emit('change-page', page)" @change-page-size="(pageSize) => { pageSizeValue = String(pageSize); changePageSize() }" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import type { ClientListResponse } from '@/models/client'
 import { showClientCompletenessPopup } from '@/services/alertService'
 
@@ -167,18 +142,6 @@ const draft = reactive({
 
 const statusFilter = ref('')
 const pageSizeValue = ref(String(props.result.page_size))
-
-const totalPages = computed(() => Math.max(1, Math.ceil(props.result.total / props.result.page_size)))
-
-const rangeLabel = computed(() => {
-  if (props.result.total === 0) {
-    return '0-0 de 0'
-  }
-
-  const start = (props.result.page - 1) * props.result.page_size + 1
-  const end = Math.min(props.result.page * props.result.page_size, props.result.total)
-  return `${start}-${end} de ${props.result.total}`
-})
 
 watch(
   () => props.result.page_size,

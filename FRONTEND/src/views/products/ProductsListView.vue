@@ -22,13 +22,6 @@
       <button class="secondary-button" type="button" @click="applyFilters">Aplicar filtros</button>
     </div>
 
-    <div class="summary-row">
-      <article class="summary-chip">
-        <strong>{{ state.result.total }}</strong>
-        <span>Total</span>
-      </article>
-    </div>
-
     <p v-if="state.error" class="feedback feedback--error">{{ state.error }}</p>
 
     <div class="table-wrap">
@@ -84,34 +77,16 @@
       </table>
     </div>
 
-    <footer class="pagination-compact">
-      <div class="pagination-compact__meta">
-        <label class="pagination-compact__label" for="products-page-size">Itens por pagina:</label>
-        <select id="products-page-size" v-model.number="filters.page_size" class="pagination-compact__select" @change="changePageSize">
-          <option :value="8">8</option>
-          <option :value="10">10</option>
-          <option :value="20">20</option>
-          <option :value="50">50</option>
-        </select>
-      </div>
-
-      <div class="pagination-compact__status">{{ rangeLabel }}</div>
-
-      <div class="pagination-compact__actions">
-        <button class="pagination-compact__button" type="button" :disabled="state.result.page <= 1" @click="changePage(1)">&#171;</button>
-        <button class="pagination-compact__button" type="button" :disabled="state.result.page <= 1" @click="changePage(state.result.page - 1)">&#8249;</button>
-        <button class="pagination-compact__button" type="button" :disabled="state.result.page >= totalPages" @click="changePage(state.result.page + 1)">&#8250;</button>
-        <button class="pagination-compact__button" type="button" :disabled="state.result.page >= totalPages" @click="changePage(totalPages)">&#187;</button>
-      </div>
-    </footer>
+    <PaginationControl :page="state.result.page" :page-size="state.result.page_size" :total="state.result.total" :page-size-options="[8, 10, 20, 50]" select-id="products-page-size" @change-page="changePage" @change-page-size="(pageSize) => { filters.page_size = pageSize; changePageSize() }" />
     <ProductStockModal v-if="stockProduct" :product-id="stockProduct.produto_id" @close="stockProduct = null" @changed="fetchRecords" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import StockMovementButton from '@/components/products/StockMovementButton.vue'
 import ProductStockModal from '@/components/products/ProductStockModal.vue'
 import type { Product } from '@/models/product'
@@ -134,18 +109,6 @@ const state = reactive({
     page: 1,
     page_size: 8,
   } as ProductListResponse,
-})
-
-const totalPages = computed(() => Math.max(1, Math.ceil(state.result.total / state.result.page_size)))
-
-const rangeLabel = computed(() => {
-  if (state.result.total === 0) {
-    return '0-0 de 0'
-  }
-
-  const start = (state.result.page - 1) * state.result.page_size + 1
-  const end = Math.min(state.result.page * state.result.page_size, state.result.total)
-  return `${start}-${end} de ${state.result.total}`
 })
 
 onMounted(() => {

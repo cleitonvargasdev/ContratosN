@@ -175,16 +175,7 @@
               <p v-if="filteredAvalistas.length === 0" class="profile-modal-list__empty">Nenhum avalista encontrado.</p>
             </div>
 
-            <footer v-if="filteredAvalistas.length > 0" class="pagination-compact score-log-pagination">
-              <div class="pagination-compact__status">{{ avalistaRangeLabel }}</div>
-
-              <div class="pagination-compact__actions">
-                <button class="pagination-compact__button" type="button" :disabled="avalistaLookup.page <= 1" @click="changeAvalistaPage(1)">&#171;</button>
-                <button class="pagination-compact__button" type="button" :disabled="avalistaLookup.page <= 1" @click="changeAvalistaPage(avalistaLookup.page - 1)">&#8249;</button>
-                <button class="pagination-compact__button" type="button" :disabled="avalistaLookup.page >= avalistaTotalPages" @click="changeAvalistaPage(avalistaLookup.page + 1)">&#8250;</button>
-                <button class="pagination-compact__button" type="button" :disabled="avalistaLookup.page >= avalistaTotalPages" @click="changeAvalistaPage(avalistaTotalPages)">&#187;</button>
-              </div>
-            </footer>
+            <PaginationControl v-if="filteredAvalistas.length > 0" class="score-log-pagination" :page="avalistaLookup.page" :page-size="avalistaLookup.pageSize" :total="filteredAvalistas.length" @change-page="changeAvalistaPage" />
 
             <div class="form-actions">
               <button class="ghost-button" :disabled="draft.avalista_id === null" type="button" @click="clearAvalista">Limpar</button>
@@ -243,6 +234,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import type { Client } from '@/models/client'
 import type { ContractComodato, ContractComodatoInput, ContractComodatoItemInput, ContractComodatoItemRead } from '@/models/contract'
 import type { Product } from '@/models/product'
@@ -344,16 +336,6 @@ const paginatedAvalistas = computed(() => {
   const end = start + avalistaLookup.pageSize
   return filteredAvalistas.value.slice(start, end)
 })
-const avalistaRangeLabel = computed(() => {
-  if (filteredAvalistas.value.length === 0) {
-    return '0-0 de 0'
-  }
-
-  const start = (avalistaLookup.page - 1) * avalistaLookup.pageSize + 1
-  const end = Math.min(avalistaLookup.page * avalistaLookup.pageSize, filteredAvalistas.value.length)
-  return `${start}-${end} de ${filteredAvalistas.value.length}`
-})
-
 const selectedProductLabel = computed(() => {
   if (draft.itemProdutoId === null) {
     return 'Nenhum produto selecionado'

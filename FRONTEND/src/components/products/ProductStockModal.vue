@@ -28,7 +28,7 @@
                 <tr v-for="movement in history.items" :key="movement.movimento_id"><td>{{ new Date(movement.criado_em).toLocaleString('pt-BR') }}</td><td>{{ labels[movement.tipo] ?? movement.tipo }}</td><td>{{ movement.condicao === 'novo' ? 'Novo' : 'Usado' }}</td><td><span :class="['pill', movement.quantidade < 0 ? 'pill--danger' : 'pill--success']">{{ movement.quantidade > 0 ? '+' : '' }}{{ movement.quantidade }}</span></td><td>{{ movement.saldo_antes }}</td><td>{{ movement.saldo_depois }}</td><td><div class="stock-note"><span>{{ movement.motivo }}</span><span v-if="movement.observacao" class="stock-note__observation">{{ movement.observacao }}</span><button v-if="movement.observacao" class="stock-note__more" type="button" :aria-label="`Ver observação: ${movement.motivo}`" @click="showObservation(movement.observacao)">...</button></div></td><td>{{ movement.usuario_nome }}</td></tr>
               </tbody>
             </table></div>
-            <footer class="pagination-compact"><div class="pagination-compact__status">{{ history.total }} movimentações · Página {{ page }}</div><div class="pagination-compact__actions"><button class="pagination-compact__button" :disabled="page <= 1 || loading || saving" type="button" @click="changePage(-1)">‹</button><button class="pagination-compact__button" :disabled="page * history.page_size >= history.total || loading || saving" type="button" @click="changePage(1)">›</button></div></footer>
+            <PaginationControl :page="page" :page-size="history.page_size" :total="history.total" :disabled="loading || saving" @change-page="goToPage" />
           </template>
         </div>
       </section>
@@ -38,6 +38,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import type { Product } from '@/models/product'
 import { getProductById } from '@/services/productService'
 import { confirmActionAlert, errorAlert, showStockObservationAlert, successAlert } from '@/services/alertService'
@@ -72,6 +73,7 @@ async function reload() {
   finally { loading.value = false }
 }
 async function changePage(direction: number) { page.value += direction; await reload() }
+function goToPage(target: number) { void changePage(target - page.value) }
 async function showObservation(observation: string | null) {
   if (observation) await showStockObservationAlert(observation)
 }

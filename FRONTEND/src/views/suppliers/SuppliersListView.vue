@@ -56,31 +56,15 @@
       </table>
     </div>
 
-    <footer class="pagination-compact">
-      <div class="pagination-compact__meta">
-        <label class="pagination-compact__label" for="suppliers-page-size">Itens por pagina:</label>
-        <select id="suppliers-page-size" v-model="pageSizeValue" class="pagination-compact__select" @change="changePageSize">
-          <option value="8">8</option>
-          <option value="10">10</option>
-          <option value="20">20</option>
-          <option value="50">50</option>
-        </select>
-      </div>
-      <div class="pagination-compact__status">{{ rangeLabel }}</div>
-      <div class="pagination-compact__actions">
-        <button class="pagination-compact__button" type="button" :disabled="suppliers.state.result.page <= 1" @click="handlePage(1)">&#171;</button>
-        <button class="pagination-compact__button" type="button" :disabled="suppliers.state.result.page <= 1" @click="handlePage(suppliers.state.result.page - 1)">&#8249;</button>
-        <button class="pagination-compact__button" type="button" :disabled="suppliers.state.result.page >= totalPages" @click="handlePage(suppliers.state.result.page + 1)">&#8250;</button>
-        <button class="pagination-compact__button" type="button" :disabled="suppliers.state.result.page >= totalPages" @click="handlePage(totalPages)">&#187;</button>
-      </div>
-    </footer>
+    <PaginationControl :page="suppliers.state.result.page" :page-size="suppliers.state.result.page_size" :total="suppliers.state.result.total" :page-size-options="[8, 10, 20, 50]" select-id="suppliers-page-size" @change-page="handlePage" @change-page-size="(pageSize) => { pageSizeValue = String(pageSize); changePageSize() }" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import { useSuppliersController } from '@/controllers/useSuppliersController'
 import { confirmDeleteAlert, errorAlert, successAlert } from '@/services/alertService'
 
@@ -90,14 +74,6 @@ const router = useRouter()
 const draft = reactive({ nome: '', cpf_cnpj: '' })
 const ativoValue = ref('')
 const pageSizeValue = ref(String(suppliers.state.result.page_size))
-
-const totalPages = computed(() => Math.max(1, Math.ceil(suppliers.state.result.total / suppliers.state.result.page_size)))
-const rangeLabel = computed(() => {
-  if (suppliers.state.result.total === 0) return '0-0 de 0'
-  const start = (suppliers.state.result.page - 1) * suppliers.state.result.page_size + 1
-  const end = Math.min(suppliers.state.result.page * suppliers.state.result.page_size, suppliers.state.result.total)
-  return `${start}-${end} de ${suppliers.state.result.total}`
-})
 
 onMounted(() => {
   void suppliers.fetchSuppliers()

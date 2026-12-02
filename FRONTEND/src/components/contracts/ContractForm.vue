@@ -473,16 +473,7 @@
               <p v-if="filteredClients.length === 0" class="profile-modal-list__empty">Nenhum cliente encontrado.</p>
             </div>
 
-            <footer v-if="filteredClients.length > 0" class="pagination-compact score-log-pagination">
-              <div class="pagination-compact__status">{{ clientModalRangeLabel }}</div>
-
-              <div class="pagination-compact__actions">
-                <button class="pagination-compact__button" type="button" :disabled="clientModal.page <= 1" @click="changeClientModalPage(1)">&#171;</button>
-                <button class="pagination-compact__button" type="button" :disabled="clientModal.page <= 1" @click="changeClientModalPage(clientModal.page - 1)">&#8249;</button>
-                <button class="pagination-compact__button" type="button" :disabled="clientModal.page >= clientModalTotalPages" @click="changeClientModalPage(clientModal.page + 1)">&#8250;</button>
-                <button class="pagination-compact__button" type="button" :disabled="clientModal.page >= clientModalTotalPages" @click="changeClientModalPage(clientModalTotalPages)">&#187;</button>
-              </div>
-            </footer>
+            <PaginationControl v-if="filteredClients.length > 0" class="score-log-pagination" :page="clientModal.page" :page-size="clientModal.pageSize" :total="filteredClients.length" @change-page="changeClientModalPage" />
 
             <div class="form-actions">
               <button class="ghost-button" type="button" @click="closeClientModal">Fechar</button>
@@ -606,6 +597,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import ContractComodatoModal from '@/components/contracts/ContractComodatoModal.vue'
 import type { Client } from '@/models/client'
 import type {
@@ -836,16 +828,6 @@ const paginatedClients = computed(() => {
   const end = start + clientModal.pageSize
   return filteredClients.value.slice(start, end)
 })
-const clientModalRangeLabel = computed(() => {
-  if (filteredClients.value.length === 0) {
-    return '0-0 de 0'
-  }
-
-  const start = (clientModal.page - 1) * clientModal.pageSize + 1
-  const end = Math.min(clientModal.page * clientModal.pageSize, filteredClients.value.length)
-  return `${start}-${end} de ${filteredClients.value.length}`
-})
-
 const sortedPersistedInstallments = computed(() => [...persistedInstallments.value].sort(compareInstallments))
 const openInstallmentsCount = computed(() => persistedInstallments.value.filter((item) => !item.quitado).length)
 

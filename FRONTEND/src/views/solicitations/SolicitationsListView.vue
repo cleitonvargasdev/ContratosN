@@ -115,26 +115,7 @@
         </div>
       </Teleport>
 
-      <footer class="pagination-compact">
-        <div class="pagination-compact__meta">
-          <label class="pagination-compact__label" for="solicitations-page-size">Itens por pagina:</label>
-          <select id="solicitations-page-size" v-model.number="pageSize" class="pagination-compact__select" @change="handlePageSizeChange">
-            <option :value="8">8</option>
-            <option :value="10">10</option>
-            <option :value="20">20</option>
-            <option :value="50">50</option>
-          </select>
-        </div>
-
-        <div class="pagination-compact__status">{{ rangeLabel }}</div>
-
-        <div class="pagination-compact__actions">
-          <button class="pagination-compact__button" type="button" :disabled="currentPage <= 1" @click="handlePageChange(1)">&#171;</button>
-          <button class="pagination-compact__button" type="button" :disabled="currentPage <= 1" @click="handlePageChange(currentPage - 1)">&#8249;</button>
-          <button class="pagination-compact__button" type="button" :disabled="currentPage >= totalPages" @click="handlePageChange(currentPage + 1)">&#8250;</button>
-          <button class="pagination-compact__button" type="button" :disabled="currentPage >= totalPages" @click="handlePageChange(totalPages)">&#187;</button>
-        </div>
-      </footer>
+      <PaginationControl :page="currentPage" :page-size="pageSize" :total="solicitations.state.result.total" :page-size-options="[8, 10, 20, 50]" select-id="solicitations-page-size" @change-page="handlePageChange" @change-page-size="(value) => { pageSize = value; handlePageSizeChange() }" />
 
       <p v-if="solicitations.state.error" class="feedback feedback--error">{{ solicitations.state.error }}</p>
     </section>
@@ -145,6 +126,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import PaginationControl from '@/components/common/PaginationControl.vue'
 import { useAuthController } from '@/controllers/useAuthController'
 import { useSolicitationsController } from '@/controllers/useSolicitationsController'
 import { confirmActionAlert, errorAlert, successAlert } from '@/services/alertService'
@@ -166,16 +148,6 @@ const activeMenuActions = ref<ReturnType<typeof getRowActions>>([])
 const menuStyle = ref<Record<string, string>>({})
 
 const currentPage = computed(() => solicitations.state.result.page)
-const totalPages = computed(() => Math.max(1, Math.ceil(solicitations.state.result.total / solicitations.state.result.page_size)))
-const rangeLabel = computed(() => {
-  if (solicitations.state.result.total === 0) {
-    return '0-0 de 0'
-  }
-
-  const start = (solicitations.state.result.page - 1) * solicitations.state.result.page_size + 1
-  const end = Math.min(solicitations.state.result.page * solicitations.state.result.page_size, solicitations.state.result.total)
-  return `${start}-${end} de ${solicitations.state.result.total}`
-})
 
 onMounted(async () => {
   document.addEventListener('click', handleDocumentClick)

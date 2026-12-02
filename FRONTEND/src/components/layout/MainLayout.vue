@@ -60,6 +60,7 @@ const moduleLabels: Record<string, string> = {
 }
 
 const standaloneLabels: Record<string, string> = {
+  'payments-movement': 'Movimentação de pagamentos',
   parameters: 'Parametros',
   'batch-receipt': 'Recebimento Lote',
   'whatsapp-connection': 'Contas WhatsApp',
@@ -75,6 +76,13 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 
   if (!routeName || routeName === 'dashboard') {
     return []
+  }
+
+  if (routeName === 'payments-movement') {
+    return [
+      { label: 'Início', to: { name: 'dashboard' } },
+      { label: 'Movimentação de pagamentos' },
+    ]
   }
 
   if (routeName === 'commissions') {

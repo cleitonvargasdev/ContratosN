@@ -33,13 +33,6 @@
       <button class="secondary-button" type="button" @click="applyFilters">Aplicar filtros</button>
     </div>
 
-    <div class="summary-row">
-      <article class="summary-chip">
-        <strong>{{ props.result.total }}</strong>
-        <span>Total</span>
-      </article>
-    </div>
-
     <p v-if="props.error" class="feedback feedback--error">{{ props.error }}</p>
 
     <div class="table-wrap">
@@ -120,10 +113,12 @@
       </table>
     </div>
 
-    <footer class="pagination-compact">
-      <div class="pagination-compact__meta">
-        <label class="pagination-compact__label" for="contracts-page-size">Itens por pagina:</label>
-        <select id="contracts-page-size" v-model="pageSizeValue" class="pagination-compact__select" @change="changePageSize">
+    <footer class="contract-pagination" aria-label="Paginação de contratos">
+      <div class="contract-pagination__range">{{ rangeLabel }} registros</div>
+
+      <div class="contract-pagination__size">
+        <label for="contracts-page-size">Linhas por página</label>
+        <select id="contracts-page-size" v-model="pageSizeValue" @change="changePageSize">
           <option value="8">8</option>
           <option value="10">10</option>
           <option value="20">20</option>
@@ -131,14 +126,21 @@
         </select>
       </div>
 
-      <div class="pagination-compact__status">{{ rangeLabel }}</div>
-
-      <div class="pagination-compact__actions">
-        <button class="pagination-compact__button" type="button" :disabled="props.result.page <= 1" @click="$emit('change-page', 1)">&#171;</button>
-        <button class="pagination-compact__button" type="button" :disabled="props.result.page <= 1" @click="$emit('change-page', props.result.page - 1)">&#8249;</button>
-        <button class="pagination-compact__button" type="button" :disabled="props.result.page >= totalPages" @click="$emit('change-page', props.result.page + 1)">&#8250;</button>
-        <button class="pagination-compact__button" type="button" :disabled="props.result.page >= totalPages" @click="$emit('change-page', totalPages)">&#187;</button>
-      </div>
+      <nav class="contract-pagination__pages" aria-label="Páginas">
+        <button type="button" aria-label="Página anterior" :disabled="props.result.page <= 1" @click="$emit('change-page', props.result.page - 1)">&#8249;</button>
+        <template v-for="(item, index) in pageItems" :key="`${item}-${index}`">
+          <span v-if="item === 'ellipsis'" class="contract-pagination__ellipsis" aria-hidden="true">…</span>
+          <button
+            v-else
+            type="button"
+            :class="{ 'contract-pagination__page--current': item === props.result.page }"
+            :aria-current="item === props.result.page ? 'page' : undefined"
+            :aria-label="`Página ${item}`"
+            @click="$emit('change-page', item)"
+          >{{ item }}</button>
+        </template>
+        <button type="button" aria-label="Próxima página" :disabled="props.result.page >= totalPages" @click="$emit('change-page', props.result.page + 1)">&#8250;</button>
+      </nav>
     </footer>
   </section>
 </template>
@@ -191,7 +193,26 @@ const rangeLabel = computed(() => {
 
   const start = (props.result.page - 1) * props.result.page_size + 1
   const end = Math.min(props.result.page * props.result.page_size, props.result.total)
-  return `${start}-${end} de ${props.result.total}`
+  return `${start} a ${end} de ${props.result.total}`
+})
+
+const pageItems = computed<Array<number | 'ellipsis'>>(() => {
+  const pages = totalPages.value
+  const current = props.result.page
+
+  if (pages <= 7) {
+    return Array.from({ length: pages }, (_, index) => index + 1)
+  }
+
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, 'ellipsis', pages]
+  }
+
+  if (current >= pages - 3) {
+    return [1, 'ellipsis', pages - 4, pages - 3, pages - 2, pages - 1, pages]
+  }
+
+  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', pages]
 })
 
 watch(
@@ -333,5 +354,97 @@ function handleRowDoubleClick(contractId: number) {
 .contract-status-toggle__option--active {
   background: rgba(31, 157, 104, 0.14);
   color: #1b7f56;
+}
+
+.contract-pagination {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.contract-pagination__range {
+  margin-right: auto;
+  white-space: nowrap;
+}
+
+.contract-pagination__size,
+.contract-pagination__pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.contract-pagination__size {
+  white-space: nowrap;
+}
+
+.contract-pagination__size select {
+  width: 92px;
+  height: 38px;
+  padding: 0 28px 0 12px;
+  border: 1px solid rgba(36, 48, 59, 0.16);
+  border-radius: 6px;
+  background: #fff;
+  color: #4f5b66;
+  font: inherit;
+}
+
+.contract-pagination__pages {
+  justify-content: flex-end;
+}
+
+.contract-pagination__pages button,
+.contract-pagination__ellipsis {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.contract-pagination__pages button {
+  border: 0;
+  background: #f1f2f4;
+  color: #56616d;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.contract-pagination__pages button:not(:disabled):hover {
+  background: #e5e8eb;
+}
+
+.contract-pagination__pages button:disabled {
+  color: #aeb5bc;
+  cursor: default;
+}
+
+.contract-pagination__pages .contract-pagination__page--current {
+  background: #fff2d4;
+  color: #e39a11;
+  font-weight: 700;
+}
+
+.contract-pagination__ellipsis {
+  color: #8b949d;
+}
+
+@media (max-width: 760px) {
+  .contract-pagination {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .contract-pagination__pages {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
 }
 </style>
