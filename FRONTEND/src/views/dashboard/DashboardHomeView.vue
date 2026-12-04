@@ -1,323 +1,66 @@
 <template>
   <section class="dashboard">
-    <div class="dashboard__content">
-      <aside class="dashboard__sidebar">
-        <form class="contract-search surface dashboard-card--blue" @submit.prevent="openContract">
-          <div class="icon-box icon-box--orange">#</div>
-          <div class="contract-search__copy"><p class="eyebrow">Acesso rápido</p><h2>Localizar contrato</h2></div>
-          <button class="contract-search__create" type="button" title="Criar novo contrato" aria-label="Criar novo contrato" @click="goTo('contracts-create')">+</button>
-          <div class="contract-search__input"><input ref="contractInput" v-model="contractNumber" inputmode="numeric" placeholder="Digite o número" aria-label="Número do contrato"><button type="submit" aria-label="Abrir contrato">→</button></div>
-        </form>
-
-        <nav class="shortcuts" aria-label="Atalhos">
-          <button type="button" @click="goTo('clients-list')"><span class="shortcut-icon shortcut-icon--rose">♙</span><span>Clientes</span><i>→</i></button>
-          <button type="button" @click="goTo('contracts-list')"><span class="shortcut-icon shortcut-icon--orange">▤</span><span>Contratos</span><i>→</i></button>
-          <button type="button" @click="goTo('batch-receipt')"><span class="shortcut-icon shortcut-icon--blue">↓</span><span>Baixa em lote</span><i>→</i></button>
-        </nav>
-
-        <article class="renewals surface dashboard-card--yellow">
-          <header class="renewals__header"><div><p class="eyebrow">Renovações</p><h2>Contratos finalizando</h2></div><strong>{{ summary.total_contratos_finalizando }}</strong></header>
-          <div class="renewals__filter"><span>Próximos <b>{{ endingDays }} dias</b></span><input v-model.number="endingDays" type="range" min="1" max="10" aria-label="Dias para finalização"><output>{{ endingDays }}</output></div>
-          <div class="renewals__list">
-            <p v-if="loading" class="empty">Atualizando dados…</p>
-            <button v-for="item in summary.contratos_finalizando" :key="item.contratos_id" type="button" class="renewal-item" @click="goTo('contracts-edit', { id: item.contratos_id })"><b>#{{ item.contratos_id }}</b><span>{{ item.cliente_nome || 'Cliente não informado' }}</span><small :class="{ today: item.dias_para_finalizar === 0 }">{{ item.dias_para_finalizar === 0 ? 'Hoje' : `${item.dias_para_finalizar} dias` }}</small></button>
-            <p v-if="!loading && !summary.contratos_finalizando.length" class="empty">Nenhum contrato neste período.</p>
-          </div>
-          <button v-if="summary.total_contratos_finalizando" type="button" class="text-button" @click="goTo('contracts-list')">Ver todos <span>→</span></button>
-        </article>
-      </aside>
-
-      <main class="dashboard__main">
-        <article class="chart-panel surface dashboard-card--green">
-          <header class="chart-panel__header"><div><p class="eyebrow">Financeiro</p><h2>Recebidos e previsão</h2><p class="subtitle">{{ chartTitle }}</p></div><div class="chart-controls"><select v-model="grouping" aria-label="Agrupamento do gráfico"><option value="dia">Por dia</option><option value="ano">Por ano</option></select><input v-model="reference" :type="grouping === 'dia' ? 'month' : 'number'" aria-label="Período do gráfico"></div></header>
-          <section class="kpis" aria-label="Totais do período"><div><span class="kpis__marker kpis__marker--green"></span><p>Recebido</p><strong>{{ currency(totalReceived) }}</strong></div><div><span class="kpis__marker kpis__marker--amber"></span><p>Previsão</p><strong>{{ currency(totalForecast) }}</strong></div><div class="kpis__difference"><p>Realização</p><strong>{{ achievement }}%</strong></div></section>
-          <div class="chart" :class="{ 'chart--year': grouping === 'ano' }"><div v-for="point in visiblePoints" :key="point.label" class="chart__column" :title="`${point.label}: recebido ${currency(point.recebido)} | previsto ${currency(point.previsto)}`"><div class="chart__bars"><i class="bar bar--forecast" :style="{ height: barHeight(point.previsto) }"></i><i class="bar bar--received" :style="{ height: barHeight(point.recebido) }"></i></div><small>{{ point.label }}</small></div></div>
-          <footer class="chart-legend"><span><i class="legend legend--received"></i>Recebido</span><span><i class="legend legend--forecast"></i>Previsão de recebimento</span></footer>
-        </article>
-      </main>
+    <div class="dashboard__cards">
+      <article class="metric-card metric-card--quick"><p class="metric-card__label">Acesso rápido</p><form class="contract-search" @submit.prevent="openContract"><label for="contract-number">Localizar contrato</label><div><input id="contract-number" ref="contractInput" v-model="contractNumber" inputmode="numeric" placeholder="Número do contrato"><button type="submit" aria-label="Abrir contrato">→</button></div></form><nav class="quick-links" aria-label="Atalhos do dashboard"><button type="button" @click="goTo('clients-list')"><b>♙</b><span>Clientes</span></button><button type="button" @click="goTo('contracts-list')"><b>▤</b><span>Contratos</span></button><button type="button" @click="goTo('batch-receipt')"><b>↓</b><span>Baixar lote</span></button></nav></article>
+      <article class="metric-card metric-card--renewals"><div class="metric-card__top"><p class="metric-card__label">Renovações</p><strong>{{ summary.total_contratos_finalizando }}</strong></div><h2>Finalizando</h2><div class="days-control"><span>Próximos {{ endingDays }} dias</span><input v-model.number="endingDays" type="range" min="1" max="10" aria-label="Dias para finalização"></div><p class="renewal-summary">{{ summary.total_contratos_finalizando }} {{ summary.total_contratos_finalizando === 1 ? 'encontrado' : 'encontrados' }}</p><button type="button" class="metric-card__link" :disabled="!summary.total_contratos_finalizando" @click="openEndingContracts">Ver contratos →</button></article>
+      <article class="metric-card metric-card--received"><div class="metric-card__top"><p class="metric-card__label">Financeiro hoje</p><button class="eye-button" type="button" :aria-label="isVisible('recebimentos') ? 'Ocultar valores' : 'Mostrar valores'" :title="isVisible('recebimentos') ? 'Ocultar valores' : 'Mostrar valores'" @click="toggleValues('recebimentos')">{{ isVisible('recebimentos') ? '◉' : '○' }}</button></div><h2>Recebimentos hoje</h2><div class="financial-pair"><div><span>Recebido</span><strong>{{ displayCurrency(summary.hoje.recebido, 'recebimentos') }}</strong></div><div><span>Previsão</span><strong>{{ displayCurrency(summary.hoje.previsao_receber, 'recebimentos') }}</strong></div></div><RouterLink class="metric-card__link" :to="{ name: 'accounts-receivable-list' }">Abrir contas a receber →</RouterLink></article>
+      <article class="metric-card metric-card--delinquency"><div class="metric-card__top"><p class="metric-card__label">Inadimplência</p><button class="eye-button" type="button" :aria-label="isVisible('inadimplencia') ? 'Ocultar valores' : 'Mostrar valores'" :title="isVisible('inadimplencia') ? 'Ocultar valores' : 'Mostrar valores'" @click="toggleValues('inadimplencia')">{{ isVisible('inadimplencia') ? '◉' : '○' }}</button></div><h2>{{ displayCurrency(summary.hoje.inadimplencia, 'inadimplencia') }}</h2><span class="status status--danger">{{ summary.hoje.contas_inadimplentes }} {{ summary.hoje.contas_inadimplentes === 1 ? 'conta vencida' : 'contas vencidas' }}</span><RouterLink class="metric-card__link" :to="{ name: 'accounts-receivable-list' }">Abrir contas a receber →</RouterLink></article>
+      <article class="metric-card metric-card--payable"><div class="metric-card__top"><p class="metric-card__label">A pagar hoje</p><button class="eye-button" type="button" :aria-label="isVisible('a_pagar') ? 'Ocultar valores' : 'Mostrar valores'" :title="isVisible('a_pagar') ? 'Ocultar valores' : 'Mostrar valores'" @click="toggleValues('a_pagar')">{{ isVisible('a_pagar') ? '◉' : '○' }}</button></div><h2>{{ displayCurrency(summary.hoje.a_pagar, 'a_pagar') }}</h2><span class="status status--danger">{{ summary.hoje.contas_pagar }} {{ summary.hoje.contas_pagar === 1 ? 'conta pendente' : 'contas pendentes' }}</span><RouterLink class="metric-card__link" :to="{ name: 'accounts-payable-list' }">Abrir contas a pagar →</RouterLink></article>
     </div>
+    <div v-if="endingModal" class="ending-modal-backdrop" @click.self="endingModal = false"><section class="ending-modal" role="dialog" aria-modal="true" aria-labelledby="ending-modal-title"><header><div><p class="metric-card__label">Contratos</p><h2 id="ending-modal-title">Finalizando nos próximos {{ endingDays }} dias</h2></div><button type="button" class="ending-modal__close" aria-label="Fechar" @click="endingModal = false">×</button></header><div class="ending-modal__content"><p v-if="endingLoading" class="ending-modal__empty">Carregando contratos...</p><button v-for="contract in endingContracts" v-else :key="contract.contratos_id" type="button" class="ending-contract" @click="goTo('contracts-edit', { id: contract.contratos_id }); endingModal = false"><b>#{{ contract.contratos_id }}</b><span>{{ contract.cliente_nome || 'Cliente não informado' }}</span><small>{{ formatDate(contract.data_final) }}</small></button><p v-if="!endingLoading && !endingContracts.length" class="ending-modal__empty">Nenhum contrato no período.</p></div><footer><span>Página {{ endingPage }} de {{ endingPages }}</span><div><button type="button" :disabled="endingPage === 1 || endingLoading" @click="changeEndingPage(endingPage - 1)">Anterior</button><button type="button" :disabled="endingPage >= endingPages || endingLoading" @click="changeEndingPage(endingPage + 1)">Próxima</button></div></footer></section></div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { getContractById } from '@/services/contractService'
-import { getDashboardSummary, type DashboardGrouping, type DashboardSummary } from '@/services/dashboardService'
+import { RouterLink, useRouter } from 'vue-router'
+import { getContractById, listContracts } from '@/services/contractService'
+import type { Contract } from '@/models/contract'
+import { useAuthController } from '@/controllers/useAuthController'
+import { getDashboardSummary, updateDashboardValueVisibility, type DashboardSummary, type DashboardValuesVisibility } from '@/services/dashboardService'
 import { warningToast } from '@/services/alertService'
 
 const router = useRouter()
+const auth = useAuthController()
 const now = new Date()
-const grouping = ref<DashboardGrouping>('dia')
 const reference = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
 const endingDays = ref(7)
 const contractNumber = ref('')
 const contractInput = ref<HTMLInputElement | null>(null)
 const loading = ref(false)
-const summary = ref<DashboardSummary>({ pontos: [], contratos_finalizando: [], total_contratos_finalizando: 0 })
-
-const chartTitle = computed(() => grouping.value === 'ano' ? `Ano de ${reference.value}` : new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(`${reference.value}-02T12:00:00`)))
-const totalReceived = computed(() => summary.value.pontos.reduce((sum, item) => sum + item.recebido, 0))
-const totalForecast = computed(() => summary.value.pontos.reduce((sum, item) => sum + item.previsto, 0))
-const achievement = computed(() => totalForecast.value ? Math.round((totalReceived.value / totalForecast.value) * 100) : 0)
-const maximum = computed(() => Math.max(1, ...summary.value.pontos.flatMap(item => [item.recebido, item.previsto])))
-const visiblePoints = computed(() => grouping.value === 'dia' ? summary.value.pontos.filter((_, index) => index % 2 === 0 || summary.value.pontos.length <= 16) : summary.value.pontos)
+const endingModal = ref(false)
+const endingContracts = ref<readonly Contract[]>([])
+const endingPage = ref(1)
+const endingTotal = ref(0)
+const endingLoading = ref(false)
+const hiddenCards = ref<Record<keyof DashboardValuesVisibility, boolean>>({ recebimentos: false, inadimplencia: false, a_pagar: false })
+const summary = ref<DashboardSummary>({ pontos: [], contratos_finalizando: [], total_contratos_finalizando: 0, hoje: { recebido: 0, previsao_receber: 0, contas_receber: 0, a_pagar: 0, contas_pagar: 0, inadimplencia: 0, contas_inadimplentes: 0 }, valores_visiveis: { recebimentos: true, inadimplencia: true, a_pagar: true } })
 
 function currency(value: number) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0) }
-function barHeight(value: number) { return `${Math.max(value ? 4 : 0, (value / maximum.value) * 100)}%` }
-async function loadDashboard() { loading.value = true; try { summary.value = await getDashboardSummary(grouping.value, grouping.value === 'ano' ? `${reference.value}-01-01` : `${reference.value}-01`, endingDays.value) } finally { loading.value = false } }
+function isVisible(card: keyof DashboardValuesVisibility) { return !hiddenCards.value[card] }
+function displayCurrency(value: number, card: keyof DashboardValuesVisibility) { return isVisible(card) ? currency(value) : 'R$ •••••' }
+function visibilityStorageKey() { return `contratos.dashboard.visibility.${auth.state.currentUser?.id ?? 'current'}` }
+function saveLocalVisibility() { localStorage.setItem(visibilityStorageKey(), JSON.stringify({ recebimentos: !hiddenCards.value.recebimentos, inadimplencia: !hiddenCards.value.inadimplencia, a_pagar: !hiddenCards.value.a_pagar })) }
+function readLocalVisibility(): DashboardValuesVisibility | null { try { const value = JSON.parse(localStorage.getItem(visibilityStorageKey()) || 'null'); return value && typeof value.recebimentos === 'boolean' && typeof value.inadimplencia === 'boolean' && typeof value.a_pagar === 'boolean' ? value : null } catch { return null } }
 function goTo(name: string, params?: Record<string, number>) { router.push({ name, params }) }
-async function openContract() {
-  const id = Number(contractNumber.value)
-  if (Number.isInteger(id) && id > 0) {
-    try {
-      await getContractById(id)
-      goTo('contracts-edit', { id })
-      return
-    } catch {
-      // A mensagem abaixo orienta a nova tentativa sem abrir uma tela inexistente.
-    }
-  }
-
-  contractNumber.value = ''
-  void warningToast('Contrato não encontrado. Confira o número e tente novamente.')
-  await nextTick()
-  contractInput.value?.focus()
-}
-
-watch([grouping, reference, endingDays], loadDashboard)
+function localDate(value: Date) { return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` }
+function endingRange() { const today = new Date(); const end = new Date(today); end.setDate(today.getDate() + endingDays.value); return { data_final_inicial: localDate(today), data_final_final: localDate(end) } }
+const endingPages = computed(() => Math.max(1, Math.ceil(endingTotal.value / 8)))
+function formatDate(value: string | null) { return value ? new Intl.DateTimeFormat('pt-BR').format(new Date(value)) : '-' }
+async function loadEndingContracts() { endingLoading.value = true; try { const result = await listContracts({ page: endingPage.value, page_size: 8, quitado: false, ...endingRange() }); endingContracts.value = result.items; endingTotal.value = result.total } finally { endingLoading.value = false } }
+async function openEndingContracts() { endingPage.value = 1; endingModal.value = true; await loadEndingContracts() }
+async function changeEndingPage(page: number) { endingPage.value = page; await loadEndingContracts() }
+async function loadDashboard() { loading.value = true; try { summary.value = await getDashboardSummary('dia', `${reference.value}-01`, endingDays.value); const savedVisibility = readLocalVisibility() || summary.value.valores_visiveis; hiddenCards.value = { recebimentos: !savedVisibility.recebimentos, inadimplencia: !savedVisibility.inadimplencia, a_pagar: !savedVisibility.a_pagar } } finally { loading.value = false } }
+function toggleValues(card: keyof DashboardValuesVisibility) { const visible = isVisible(card); hiddenCards.value[card] = visible; saveLocalVisibility(); void updateDashboardValueVisibility(card, !visible).catch(() => undefined) }
+async function openContract() { const id = Number(contractNumber.value); if (Number.isInteger(id) && id > 0) { try { await getContractById(id); goTo('contracts-edit', { id }); return } catch { /* mantém o usuário na busca */ } } contractNumber.value = ''; void warningToast('Contrato não encontrado. Confira o número e tente novamente.'); await nextTick(); contractInput.value?.focus() }
+watch(endingDays, loadDashboard)
 onMounted(loadDashboard)
 </script>
 
 <style scoped>
-.dashboard{max-width:1420px;margin:0 auto;padding-bottom:16px}.dashboard h1,.dashboard h2,.dashboard p{margin:0}.dashboard__header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:4px 0 28px}.dashboard h1{margin-top:3px;font-size:31px;letter-spacing:-.055em;color:#1f2b37}.dashboard h2{font-size:18px;letter-spacing:-.035em;color:#273543}.eyebrow{font-size:10px;font-weight:850;letter-spacing:.13em;text-transform:uppercase;color:#ce650f}.subtitle{margin-top:6px!important;color:var(--text-muted);font-size:13px}.button-primary{display:inline-flex;align-items:center;gap:7px;padding:12px 17px;border:0;border-radius:11px;background:linear-gradient(135deg,#f88022,#df5b09);color:#fff;box-shadow:0 10px 20px rgba(225,102,16,.2);font-weight:800;cursor:pointer;transition:transform .16s,box-shadow .16s}.button-primary span{font-size:19px;line-height:12px}.button-primary:hover{transform:translateY(-1px);box-shadow:0 13px 23px rgba(225,102,16,.27)}.dashboard__content{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px}.dashboard__sidebar{display:grid;align-content:start;gap:14px}.surface{background:rgba(255,255,255,.93);border:1px solid rgba(36,48,59,.075);border-radius:18px;box-shadow:0 14px 35px rgba(48,63,77,.07)}.contract-search{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:17px}.icon-box{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;font-weight:900}.icon-box--orange{color:#cf650e;background:#fff0e1}.contract-search__copy{align-self:center}.contract-search__input{grid-column:1/-1;display:flex;gap:8px;margin-top:3px}.contract-search input{width:100%;min-width:0;padding:11px 12px;border:1px solid #e7e9ec;border-radius:10px;background:#fbfcfd;outline-color:var(--accent);font-size:13px}.contract-search button{width:42px;border:0;border-radius:10px;background:#263c51;color:white;font-size:20px;cursor:pointer}.shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.shortcuts button{display:grid;grid-template-rows:auto 1fr auto;justify-items:start;min-height:112px;padding:13px 12px;border:1px solid rgba(36,48,59,.06);border-radius:15px;background:#fff;color:#344151;text-align:left;font-size:11px;font-weight:800;box-shadow:0 8px 20px rgba(48,63,77,.04);cursor:pointer;transition:transform .16s,box-shadow .16s}.shortcuts button:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(48,63,77,.1)}.shortcuts i{justify-self:end;color:#9aa6b2;font-style:normal}.shortcut-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;font-size:18px}.shortcut-icon--rose{background:#ffeaeb;color:#ce5360}.shortcut-icon--orange{background:#fff1dc;color:#e2841e}.shortcut-icon--blue{background:#e8f0f8;color:#3d607f}.renewals{padding:18px}.renewals__header{display:flex;align-items:center;justify-content:space-between}.renewals__header strong{display:grid;place-items:center;min-width:36px;height:36px;border-radius:11px;background:#fff1df;color:#d16a13;font-size:14px}.renewals__filter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;margin:18px 0 12px;color:var(--text-muted);font-size:12px}.renewals__filter b{color:#344151}.renewals__filter input{grid-column:1/2;width:100%;accent-color:#e9771d}.renewals__filter output{grid-column:2;grid-row:1/3;display:grid;place-items:center;width:29px;height:29px;border-radius:8px;background:#f5f7f9;color:#405061;font-size:12px;font-weight:800}.renewals__list{border-top:1px solid #edf0f2}.renewal-item{display:grid;grid-template-columns:43px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;padding:11px 0;border:0;border-bottom:1px solid #edf0f2;background:transparent;text-align:left;cursor:pointer}.renewal-item:hover span{color:#d3660d}.renewal-item b{font-size:11px;color:#d66b13}.renewal-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#354350;font-size:12px;font-weight:750;transition:color .16s}.renewal-item small{padding:3px 5px;border-radius:5px;background:#f1f4f6;color:#768491;font-size:10px;font-weight:800}.renewal-item small.today{background:#fff0e7;color:#d4630c}.empty{padding:19px 0;color:var(--text-muted);font-size:12px;text-align:center}.text-button{margin-top:12px;padding:0;border:0;background:transparent;color:#d2660d;font-size:12px;font-weight:850;cursor:pointer}.text-button span{margin-left:4px}.dashboard__main{min-width:0}.chart-panel{height:100%;min-height:514px;padding:27px 29px}.chart-panel__header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}.chart-controls{display:flex;gap:8px}.chart-controls select,.chart-controls input{height:37px;max-width:120px;padding:0 10px;border:1px solid #e4e8eb;border-radius:9px;background:#fbfcfd;color:#41505d;font-size:12px;font-weight:700;outline-color:var(--accent)}.kpis{display:flex;align-items:stretch;gap:30px;margin:31px 0 25px}.kpis>div{position:relative;padding-left:14px}.kpis p{color:var(--text-muted);font-size:11px}.kpis strong{display:block;margin-top:2px;color:#2b3947;font-size:20px;letter-spacing:-.04em}.kpis__marker{position:absolute;top:5px;left:0;width:7px;height:7px;border-radius:50%}.kpis__marker--green,.bar--received,.legend--received{background:#259b72}.kpis__marker--amber,.bar--forecast,.legend--forecast{background:#f1b968}.kpis__difference{margin-left:auto;padding:0!important;text-align:right}.kpis__difference strong{color:#d06a15}.chart{height:288px;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));align-items:end;gap:7px;padding:15px 2px 0;border-bottom:1px solid #e5e9ed;background:repeating-linear-gradient(to bottom,transparent 0,transparent 71px,rgba(45,60,74,.055) 72px)}.chart--year{grid-template-columns:repeat(12,minmax(0,1fr))}.chart__column{height:100%;display:grid;grid-template-rows:1fr 21px;gap:7px;text-align:center}.chart__bars{display:flex;align-items:end;justify-content:center;gap:3px;height:100%}.bar{width:min(14px,37%);border-radius:5px 5px 1px 1px;transition:height .25s}.bar--forecast{opacity:.85}.chart__column small{color:#8996a2;font-size:10px}.chart-legend{display:flex;gap:19px;margin-top:17px;color:#6e7d89;font-size:11px;font-weight:700}.chart-legend span{display:inline-flex;align-items:center;gap:6px}.legend{width:8px;height:8px;border-radius:3px}@media(max-width:1020px){.dashboard__content{grid-template-columns:310px minmax(0,1fr)}.chart-panel{padding:24px}}@media(max-width:840px){.dashboard__content{grid-template-columns:1fr}.dashboard__sidebar{grid-template-columns:1fr 1fr}.contract-search,.renewals{grid-column:span 2}.chart-panel{min-height:460px}}@media(max-width:560px){.dashboard__header{align-items:flex-start;margin-bottom:20px}.dashboard h1{font-size:26px}.button-primary{padding:10px 11px;font-size:12px;white-space:nowrap}.dashboard__sidebar{grid-template-columns:1fr}.contract-search,.renewals{grid-column:auto}.chart-panel{min-height:440px;padding:19px}.chart-panel__header{display:block}.chart-controls{margin-top:15px}.kpis{gap:16px;margin:23px 0}.kpis strong{font-size:15px}.chart{height:245px;gap:3px}.chart__column small{font-size:8px}.chart-legend{gap:11px;font-size:10px}.shortcuts button{min-height:98px}}
-.dashboard__content { align-items: stretch; }
-
-@media (min-width: 841px) {
-  .dashboard__sidebar {
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-
-  .renewals {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .renewals__list {
-    flex: 1;
-  }
-}
-
-.contract-search {
-  position: relative;
-}
-
-.contract-search .contract-search__create {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border: 1px solid #e4e8eb;
-  border-radius: 10px;
-  background: #fff;
-  color: #d66b13;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.contract-search__create:hover {
-  border-color: #df7b28;
-  background: #fff3e7;
-}
-
-/* Fundos neutros; cores funcionais concentradas nos indicadores e nas ações. */
-.dashboard {
-  --card-blue: #355f87;
-  --card-teal: #237b69;
-  --card-amber: #946017;
-}
-
-.surface {
-  background: #fff;
-  border-color: #e2e7ec;
-  box-shadow: 0 6px 20px rgba(31, 45, 61, .045);
-}
-
-.dashboard-card--blue {
-  background: #f7f9fc;
-  border-color: #dce5ef;
-}
-
-.dashboard-card--blue .eyebrow,
-.dashboard-card--blue .icon-box--orange {
-  color: var(--card-blue);
-}
-
-.dashboard-card--blue .icon-box--orange {
-  background: #e7eef7;
-}
-
-.contract-search__copy {
-  padding-right: 42px;
-}
-
-.contract-search input {
-  background: #fff;
-  border-color: #d9e2ec;
-}
-
-.contract-search__input button {
-  background: var(--card-blue);
-}
-
-.contract-search__input button:hover {
-  background: #284b6c;
-}
-
-.contract-search .contract-search__create {
-  color: var(--card-blue);
-  background: #fff;
-  border-color: #d9e2ec;
-}
-
-.contract-search .contract-search__create:hover {
-  background: #e7eef7;
-  border-color: #b6cadf;
-}
-
-.shortcuts button {
-  background: #fff;
-  border-color: #e2e7ec;
-  box-shadow: 0 3px 12px rgba(31, 45, 61, .025);
-}
-
-.shortcuts button:hover {
-  background: #f8fafc;
-  border-color: #cbd6e0;
-  box-shadow: 0 7px 18px rgba(31, 45, 61, .065);
-}
-
-.shortcut-icon--rose {
-  background: #f0ebf5;
-  color: #74538d;
-}
-
-.shortcut-icon--orange {
-  background: #fbefdd;
-  color: var(--card-amber);
-}
-
-.shortcut-icon--blue {
-  background: #e6f2ee;
-  color: var(--card-teal);
-}
-
-.shortcuts i {
-  color: #687b8c;
-}
-
-.dashboard-card--yellow {
-  background: #fffdf8;
-  border-color: #eae2d3;
-}
-
-.dashboard-card--yellow .eyebrow,
-.renewal-item b,
-.renewal-item:hover span,
-.renewals .text-button {
-  color: var(--card-amber);
-}
-
-.renewals__header strong {
-  background: #faedcf;
-  color: #875714;
-}
-
-.renewals__filter input {
-  accent-color: #ad792c;
-}
-
-.renewals__filter output {
-  background: #f4efe5;
-  color: #735b36;
-}
-
-.renewals__list,
-.renewal-item {
-  border-color: #eee7dc;
-}
-
-.renewal-item:hover {
-  background: #faf5e9;
-}
-
-.renewal-item small {
-  background: #f0f2f4;
-  color: #596775;
-}
-
-.renewal-item small.today {
-  background: #fce9e4;
-  color: #a04332;
-}
-
-.dashboard-card--green {
-  background: #fff;
-  border-color: #e2e7ec;
-}
-
-.dashboard-card--green .eyebrow {
-  color: var(--card-teal);
-}
-
-.chart-controls select,
-.chart-controls input {
-  background: #f8fafb;
-  border-color: #dfe5ea;
-}
-
-.kpis__marker--green,
-.bar--received,
-.legend--received {
-  background: var(--card-teal);
-}
-
-.kpis__marker--amber,
-.bar--forecast,
-.legend--forecast {
-  background: #d4a35b;
-}
-
-.bar--forecast {
-  opacity: 1;
-}
-
-.kpis__difference strong {
-  color: #355f87;
-}
-
-.chart {
-  border-color: #e4e9ee;
-  background: repeating-linear-gradient(to bottom, transparent 0, transparent 71px, #edf1f4 72px);
-}
-
-.chart__column small,
-.chart-legend {
-  color: #647484;
-}
-
-.dashboard button:focus-visible,
-.dashboard input:focus-visible,
-.dashboard select:focus-visible {
-  outline: 2px solid var(--card-blue);
-  outline-offset: 3px;
-}
-
+.dashboard{max-width:1420px;margin:0 auto;padding-bottom:16px}.dashboard__cards{display:grid;grid-template-columns:1.45fr 1.2fr 1.25fr repeat(2,minmax(190px,1fr));gap:14px;align-items:stretch}.metric-card{position:relative;display:flex;flex-direction:column;min-height:184px;padding:17px;border:1px solid #dfe5ea;border-top:3px solid #2c7db2;border-radius:8px;background:#fff;box-shadow:0 2px 8px rgba(31,45,61,.06)}.metric-card--quick{border-top-color:#1676af}.metric-card--renewals{border-top-color:#8d62be}.metric-card--received{border-top-color:#309a6b}.metric-card--delinquency{border-top-color:#c64040}.metric-card--payable{border-top-color:#c64040}.metric-card__top{display:flex;justify-content:space-between;gap:10px}.metric-card__top strong{display:grid;place-items:center;min-width:25px;height:25px;border-radius:50%;background:#f0eafa;color:#74538d;font-size:12px}.metric-card__label{margin:0;color:#394957;font-size:9px;font-weight:850;letter-spacing:.08em;text-transform:uppercase}.metric-card h2{margin:7px 0 11px;color:#182b3a;font-size:18px;letter-spacing:-.035em;line-height:1.15}.metric-card--delinquency h2,.metric-card--payable h2{font-size:21px}.contract-search label{display:block;margin:7px 0 8px;color:#182b3a;font-size:16px;font-weight:800}.contract-search div{display:flex;gap:6px}.contract-search input{width:100%;min-width:0;padding:8px 9px;border:1px solid #d9e1e8;border-radius:5px;font-size:12px}.contract-search button{width:34px;border:0;border-radius:5px;background:#176e9f;color:#fff;font-size:18px;cursor:pointer}.quick-links{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:auto}.quick-links button{display:grid;gap:3px;min-height:43px;padding:5px;border:1px solid #dbe4eb;border-radius:5px;background:#f6f9fb;color:#385267;font-size:9px;font-weight:750;cursor:pointer}.quick-links b{font-size:15px;line-height:14px;color:#176e9f}.quick-links button:hover{background:#eaf3f8}.days-control{display:flex;align-items:center;gap:7px;margin-bottom:8px;color:#60707d;font-size:10px}.days-control input{width:58px;accent-color:#8d62be}.renewal-list{display:grid;gap:3px;min-height:38px}.renewal-list button{display:flex;justify-content:space-between;gap:5px;overflow:hidden;padding:3px 0;border:0;background:transparent;color:#52616c;font-size:10px;text-align:left;cursor:pointer}.renewal-list button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.renewal-list small{color:#a15f18;font-weight:800}.renewal-list p{margin:5px 0;color:#7c8993;font-size:10px}.financial-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:3px 0 11px}.financial-pair div+div{padding-left:9px;border-left:1px solid #e5eaed}.financial-pair span{display:block;color:#73818b;font-size:10px}.financial-pair strong{display:block;margin-top:2px;color:#193648;font-size:15px;letter-spacing:-.03em}.metric-card--received h2{white-space:nowrap}.metric-card__link{margin-top:auto;color:#496274;font-size:10px;font-weight:750;text-decoration:none;cursor:pointer}.metric-card__link:hover{color:#176e9f;text-decoration:underline}.status{display:inline-flex;align-self:flex-start;padding:4px 6px;border-radius:4px;font-size:9px;font-weight:800}.status--danger{background:#fde9e9;color:#ad3636}.eye-button{margin:-4px -4px 0 0;padding:4px;border:0;background:transparent;color:#4d6678;font-size:19px;line-height:1;cursor:pointer}.eye-button:hover{color:#176e9f}@media(max-width:1180px){.dashboard__cards{grid-template-columns:repeat(3,minmax(210px,1fr))}}@media(max-width:760px){.dashboard__cards{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-card{min-height:170px}}@media(max-width:480px){.dashboard__cards{grid-template-columns:1fr}.metric-card{min-height:150px}}
+.eye-button{display:grid;place-items:center;width:28px;height:28px;font-size:0}.eye-button::before{width:19px;height:19px;content:'';background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234d6678' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z'/%3E%3Ccircle cx='12' cy='12' r='2.6'/%3E%3C/svg%3E")}.eye-button:hover::before{filter:brightness(.78) sepia(.3) saturate(2)}
+.renewal-summary{margin:6px 0;color:#60707d;font-size:11px}.metric-card__link:disabled{color:#9ba6ae;cursor:default;text-decoration:none}.ending-modal-backdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:20px;background:rgba(18,32,44,.42)}.ending-modal{width:min(100%,620px);max-height:min(720px,calc(100vh - 40px));display:flex;flex-direction:column;border-radius:12px;background:#fff;box-shadow:0 18px 55px rgba(18,32,44,.25)}.ending-modal header,.ending-modal footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px}.ending-modal header{border-bottom:1px solid #e6ebef}.ending-modal h2{margin:4px 0 0;color:#1d3343;font-size:18px}.ending-modal__close{border:0;background:transparent;color:#52697a;font-size:25px;cursor:pointer}.ending-modal__content{overflow:auto;padding:4px 20px;min-height:160px}.ending-contract{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;padding:13px 0;border:0;border-bottom:1px solid #edf0f2;background:transparent;color:#405262;text-align:left;cursor:pointer}.ending-contract:hover span{color:#176e9f}.ending-contract b{font-size:12px;color:#73538d}.ending-contract span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700}.ending-contract small{font-size:11px;color:#778692}.ending-modal__empty{padding:38px 0;color:#72808a;text-align:center;font-size:13px}.ending-modal footer{border-top:1px solid #e6ebef;color:#71808a;font-size:12px}.ending-modal footer div{display:flex;gap:7px}.ending-modal footer button{padding:7px 10px;border:1px solid #dce4ea;border-radius:6px;background:#fff;color:#40596a;font-size:12px;font-weight:700;cursor:pointer}.ending-modal footer button:disabled{opacity:.45;cursor:default}
+.dashboard__cards{grid-template-columns:1.35fr 1.15fr 1.55fr repeat(2,minmax(190px,1fr))}
+.metric-card--quick .quick-links{margin-top:auto!important;padding-top:14px}
 </style>

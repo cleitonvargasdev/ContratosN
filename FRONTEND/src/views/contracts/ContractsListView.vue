@@ -18,7 +18,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import ContractTable from '@/components/contracts/ContractTable.vue'
 import { useAuthController } from '@/controllers/useAuthController'
@@ -29,8 +29,14 @@ import { sendContractWhatsAppDocument } from '@/services/contractService'
 const contracts = useContractsController()
 const auth = useAuthController()
 const router = useRouter()
+const route = useRoute()
 
 onMounted(() => {
+  const dataInicial = typeof route.query.finaliza_de === 'string' ? route.query.finaliza_de : undefined
+  const dataFinal = typeof route.query.finaliza_ate === 'string' ? route.query.finaliza_ate : undefined
+  if (dataInicial || dataFinal) {
+    contracts.patchFilters({ data_final_inicial: dataInicial, data_final_final: dataFinal, quitado: false, page: 1 })
+  }
   void contracts.fetchContracts()
 })
 

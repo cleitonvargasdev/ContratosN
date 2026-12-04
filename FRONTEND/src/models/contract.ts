@@ -95,6 +95,8 @@ export interface ContractListFilters {
   cliente_nome?: string
   cobrador_nome?: string
   quitado?: boolean
+  data_final_inicial?: string
+  data_final_final?: string
 }
 
 export interface ContractListResponse {

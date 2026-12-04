@@ -2555,3 +2555,21 @@ select {
     align-items: stretch;
   }
 }
+
+/* Busca de cliente: superfície neutra e estados de crédito discretos. */
+.modal-card--clients-search { width:min(100%,720px); padding:0; overflow:hidden; border:1px solid rgba(36,48,59,.12); border-radius:16px; background:#fff; box-shadow:0 24px 64px rgba(29,43,56,.2) }
+.modal-card--clients-search .panel__header { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:22px 24px 18px; border-bottom:1px solid #e8edf1; background:linear-gradient(135deg,#fff,#f8fafb) }
+.modal-card--clients-search .panel__title { color:#20303e; font-size:20px; letter-spacing:-.03em }
+.modal-card--clients-search .modal-context { margin:2px 0 0; color:var(--accent-strong); font-size:12px; font-weight:750; text-align:right }
+.modal-card--clients-search .modal-form { display:grid; gap:14px; padding:20px 24px }
+.modal-card--clients-search .field-group > span { color:#445563; font-size:12px; font-weight:750 }
+.modal-card--clients-search .field { min-height:42px; border-color:#dce4ea; background:#fbfcfd; box-shadow:inset 0 1px 1px rgba(36,48,59,.025) }
+.modal-card--clients-search .field:focus { border-color:rgba(214,102,24,.62); box-shadow:0 0 0 3px rgba(249,115,22,.11) }
+.contract-client-results { max-height:350px; gap:9px; padding:4px; border:1px solid #e6ebef; border-radius:10px; background:#f7f9fa }
+.contract-client-result { position:relative; padding:13px 14px; gap:4px; border-color:#e0e6eb; background:#fff; transition:border-color 150ms ease,box-shadow 150ms ease,transform 150ms ease }
+.contract-client-result:hover { z-index:1; border-color:rgba(214,102,24,.48); box-shadow:0 5px 14px rgba(44,63,77,.1); transform:translateY(-1px) }
+.contract-client-result__meta small { padding:3px 6px; border-radius:4px; background:#f1f4f6; color:#526472; font-weight:700 }
+.modal-card--clients-search .form-actions { margin:0 -24px -20px; padding:14px 24px 18px; border-top:1px solid #e8edf1; background:#fbfcfd }
+.contract-client-result strong { font-size:15px }
+.contract-client-result span { font-size:14px }
+.contract-client-result small { font-size:13px }

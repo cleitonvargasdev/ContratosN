@@ -5,10 +5,11 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.timezone import get_local_timezone
+from app.models.accounts_payable import ContaPagarParcela
 from app.models.accounts_receivable import ContaReceber
 from app.models.client import Cliente
 from app.models.contract import Contrato
-from app.schemas.dashboard import DashboardChartPoint, DashboardEndingContract, DashboardSummaryRead
+from app.schemas.dashboard import DashboardChartPoint, DashboardEndingContract, DashboardSummaryRead, DashboardTodayMetrics, DashboardValuesVisibility
 
 
 class DashboardService:
@@ -16,14 +17,65 @@ class DashboardService:
         self.session = session
         self.timezone = get_local_timezone()
 
-    async def get_summary(self, *, agrupamento: str, referencia: date, dias_finalizacao: int) -> DashboardSummaryRead:
+    async def get_summary(self, *, agrupamento: str, referencia: date, dias_finalizacao: int, valores_visiveis: dict[str, bool] | None = None) -> DashboardSummaryRead:
         dias_finalizacao = max(1, min(dias_finalizacao, 10))
         pontos = await self._get_chart(agrupamento, referencia)
         finalizando, total = await self._get_ending_contracts(referencia, dias_finalizacao)
+        hoje = await self._get_today_metrics(date.today())
         return DashboardSummaryRead(
             pontos=pontos,
             contratos_finalizando=finalizando,
             total_contratos_finalizando=total,
+            hoje=hoje,
+            valores_visiveis=DashboardValuesVisibility(**(valores_visiveis or {})),
+        )
+
+    async def _get_today_metrics(self, referencia: date) -> DashboardTodayMetrics:
+        inicio = datetime.combine(referencia, time.min, tzinfo=self.timezone)
+        fim = inicio + timedelta(days=1)
+
+        recebido, = (await self.session.execute(
+            select(func.coalesce(func.sum(ContaReceber.valor_recebido), 0)).where(
+                ContaReceber.data_recebimento >= inicio,
+                ContaReceber.data_recebimento < fim,
+            )
+        )).one()
+        previsao_receber, contas_receber = (await self.session.execute(
+            select(
+                func.coalesce(func.sum(ContaReceber.valor_total), 0),
+                func.count(ContaReceber.id),
+            ).where(
+                ContaReceber.vencimentol >= inicio,
+                ContaReceber.vencimentol < fim,
+                (ContaReceber.quitado.is_(False)) | (ContaReceber.quitado.is_(None)),
+            )
+        )).one()
+        a_pagar, contas_pagar = (await self.session.execute(
+            select(
+                func.coalesce(func.sum(ContaPagarParcela.saldo_pagar), 0),
+                func.count(ContaPagarParcela.parcela_id),
+            ).where(
+                ContaPagarParcela.vencimento == referencia,
+                ContaPagarParcela.quitado.is_(False),
+            )
+        )).one()
+        inadimplencia, contas_inadimplentes = (await self.session.execute(
+            select(
+                func.coalesce(func.sum(ContaReceber.valor_total), 0),
+                func.count(ContaReceber.id),
+            ).where(
+                ContaReceber.vencimentol < inicio,
+                (ContaReceber.quitado.is_(False)) | (ContaReceber.quitado.is_(None)),
+            )
+        )).one()
+        return DashboardTodayMetrics(
+            recebido=float(recebido or 0),
+            previsao_receber=float(recebido or 0) + float(previsao_receber or 0),
+            contas_receber=int(contas_receber or 0),
+            a_pagar=float(a_pagar or 0),
+            contas_pagar=int(contas_pagar or 0),
+            inadimplencia=float(inadimplencia or 0),
+            contas_inadimplentes=int(contas_inadimplentes or 0),
         )
 
     async def _get_chart(self, agrupamento: str, referencia: date) -> list[DashboardChartPoint]:

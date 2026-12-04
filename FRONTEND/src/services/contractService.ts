@@ -46,6 +46,8 @@ export async function listContracts(filters: ContractListFilters): Promise<Contr
   if (filters.cliente_nome) params.set('cliente_nome', filters.cliente_nome)
   if (filters.cobrador_nome) params.set('cobrador_nome', filters.cobrador_nome)
   if (typeof filters.quitado === 'boolean') params.set('quitado', String(filters.quitado))
+  if (filters.data_final_inicial) params.set('data_final_inicial', filters.data_final_inicial)
+  if (filters.data_final_final) params.set('data_final_final', filters.data_final_final)
 
   return apiFetch<ContractListResponse>(`/contratos/?${params.toString()}`)
 }

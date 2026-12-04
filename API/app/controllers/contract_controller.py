@@ -116,6 +116,8 @@ async def list_contracts(
     cliente_nome: Annotated[str | None, Query(description="Filtra pelo nome do cliente ou empresa.")] = None,
     cobrador_nome: Annotated[str | None, Query(description="Filtra pelo nome do cobrador.")] = None,
     quitado: Annotated[bool | None, Query(description="Filtra contratos quitados ou em aberto.")] = None,
+    data_final_inicial: Annotated[date | None, Query(description="Data inicial de finalização do contrato.")] = None,
+    data_final_final: Annotated[date | None, Query(description="Data final de finalização do contrato.")] = None,
     _: User = Depends(require_permission("contratos", "read")),
     service: ContractService = Depends(get_contract_service),
 ) -> ContractListResponse:
@@ -126,6 +128,8 @@ async def list_contracts(
         cliente_nome=cliente_nome,
         cobrador_nome=cobrador_nome,
         quitado=quitado,
+        data_final_inicial=data_final_inicial,
+        data_final_final=data_final_final,
     )
     return await service.list_contracts(params)
 

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict
 
@@ -69,6 +69,8 @@ class ContractListParams(PaginationParams):
     cliente_nome: str | None = None
     cobrador_nome: str | None = None
     quitado: bool | None = None
+    data_final_inicial: date | None = None
+    data_final_final: date | None = None
 
 
 class BatchReceiptContractSearchParams(PaginationParams):

@@ -2699,4 +2699,19 @@ function formatClientAddress(client: Client) {
   box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.08);
   color: #b91c1c;
 }
+
+.contract-client-result--danger {
+  background: #fff;
+  border-color: #d9e1e7;
+}
+
+.contract-client-result--success {
+  background: #fff;
+  border-color: #d9e1e7;
+}
+
+.contract-client-result--neutral {
+  background: #fff;
+  border-color: #d9e1e7;
+}
 </style>

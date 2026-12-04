@@ -28,6 +28,10 @@ class ContractRepository:
             filters.append(cobrador.nome.ilike(f"%{params.cobrador_nome}%"))
         if params.contratos_id is None and params.quitado is not None:
             filters.append(Contrato.quitado == params.quitado)
+        if params.contratos_id is None and params.data_final_inicial is not None:
+            filters.append(func.date(Contrato.data_final) >= params.data_final_inicial)
+        if params.contratos_id is None and params.data_final_final is not None:
+            filters.append(func.date(Contrato.data_final) <= params.data_final_final)
 
         stmt = (
             select(Contrato, Cliente.nome, Cliente.celular01, Cliente.telefone, cobrador.nome)

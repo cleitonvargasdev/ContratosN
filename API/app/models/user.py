@@ -2,7 +2,7 @@ from datetime import date, datetime
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, JSON, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.access_control_catalog import RESOURCE_CATALOG, merge_catalog_permissions
@@ -50,6 +50,8 @@ class User(Base):
     rg: Mapped[str | None] = mapped_column(String(20), nullable=True)
     data_nascimento: Mapped[date | None] = mapped_column(Date(), nullable=True)
     ativo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    dashboard_valores_visiveis: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    dashboard_visibilidade: Mapped[dict[str, bool]] = mapped_column(JSON, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
